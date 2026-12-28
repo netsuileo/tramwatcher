@@ -1,0 +1,25 @@
+# Local handoff notes
+CONTEXT.md
+
+# Gradle and Kotlin build outputs
+.gradle/
+.kotlin/
+build/
+
+# IDE and local SDK settings
+.idea/
+*.iml
+local.properties
+
+# Android build artifacts and local signing files
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# OS metadata
+.DS_Store
