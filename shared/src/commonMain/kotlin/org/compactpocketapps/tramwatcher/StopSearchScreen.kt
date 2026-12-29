@@ -96,23 +96,38 @@ private fun StopSearchAppBar(
         },
         navigationIcon = {
             if (isSearching) {
-                IconButton(onClick = onCloseSearch) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
-                }
+                CloseSearchButton(onClick = onCloseSearch)
             }
         },
         actions = {
             if (!isSearching) {
-                IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = "Search stops")
-                }
+                SearchStopsButton(onClick = onOpenSearch)
             } else if (searchText.text.isNotEmpty()) {
-                IconButton(onClick = { searchText.clearText() }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                }
+                ClearSearchButton(onClick = { searchText.clearText() })
             }
         },
     )
+}
+
+@Composable
+private fun SearchStopsButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Filled.Search, contentDescription = "Search stops")
+    }
+}
+
+@Composable
+private fun ClearSearchButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+    }
+}
+
+@Composable
+private fun CloseSearchButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+    }
 }
 
 @Composable
@@ -136,19 +151,30 @@ private fun StopSearchResults(
         if (visibleStops.isEmpty()) {
             Text("No stops match your search.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            LazyColumn(
+            StopList(
+                stops = visibleStops,
+                listState = listState,
+                onStopSelected = onStopSelected,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                state = listState,
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                items(visibleStops, key = { it.id }) { stop ->
-                    ListItem(
-                        modifier = Modifier.clickable(role = Role.Button) { onStopSelected(stop) },
-                        headlineContent = { Text(stop.name) },
-                        supportingContent = { Text("Stop #${stop.id}") },
-                    )
-                }
-            }
+            )
+        }
+    }
+}
+
+@Composable
+private fun StopList(
+    stops: List<Stop>,
+    listState: LazyListState,
+    onStopSelected: (Stop) -> Unit,
+    modifier: Modifier,
+) {
+    LazyColumn(modifier = modifier, state = listState) {
+        items(stops, key = { it.id }) { stop ->
+            ListItem(
+                modifier = Modifier.clickable(role = Role.Button) { onStopSelected(stop) },
+                headlineContent = { Text(stop.name) },
+                supportingContent = { Text("Stop #${stop.id}") },
+            )
         }
     }
 }

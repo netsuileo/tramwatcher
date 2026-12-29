@@ -61,8 +61,12 @@ private fun StopDetailsHeader(stop: Stop, onBack: () -> Unit) {
 
 @Composable
 private fun TramList(header: String, departures: List<SampleDeparture>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(header, style = MaterialTheme.typography.titleMedium)
+    Column {
+        Text(
+            header,
+            modifier = Modifier.padding(bottom = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
         for (departure in departures) {
             DepartureRow(departure)
         }
