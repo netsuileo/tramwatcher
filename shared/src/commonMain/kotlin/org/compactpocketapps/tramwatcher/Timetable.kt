@@ -1,5 +1,10 @@
 package org.compactpocketapps.tramwatcher
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
@@ -13,6 +18,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+private const val MAX_CONCURRENT_SCHEDULE_REQUESTS = 4
+
 internal data class Timetable(val departures: List<Departure>, val incomplete: Boolean)
 
 internal suspend fun loadTimetable(
@@ -22,30 +29,37 @@ internal suspend fun loadTimetable(
     now: Instant,
 ): Timetable {
     val window = now..(now + 24.hours)
-    val dates = serviceDates(now)
-    val departures = mutableListOf<Pair<Instant, Departure>>()
-    var incomplete = false
-
-    for (route in routes) {
-        val type = route.type
-        if (type == null) {
-            incomplete = true
-            continue
-        }
-
-        for (date in dates) {
-            val schedule = fetchSchedule(api, stationId, route.number, date, type)
-            val result = processSchedule(schedule, route.label, date, window)
-            departures += result.departures
-            if (result.incomplete) incomplete = true
-        }
-    }
+    val results = fetchSchedules(api, stationId, routes, window)
+    val departures = results.flatMap { it.departures }
+    val incomplete = results.any { it.incomplete }
 
     // Sort by absolute time before removing duplicate display rows across service days.
     val orderedDepartures = departures.sortedBy { (time, _) -> time }
         .map { (_, departure) -> departure }
         .distinct()
     return Timetable(orderedDepartures, incomplete)
+}
+
+private suspend fun fetchSchedules(
+    api: PortalApi,
+    stationId: Int,
+    routes: List<StationRoute>,
+    window: ClosedRange<Instant>,
+): List<ProcessedSchedule> = coroutineScope {
+    val dates = serviceDates(window.start)
+    val semaphore = Semaphore(MAX_CONCURRENT_SCHEDULE_REQUESTS)
+    val requests = routes.flatMap { route ->
+        dates.map { date ->
+            async {
+                val type = route.type ?: return@async ProcessedSchedule(emptyList(), incomplete = true)
+                val schedule = semaphore.withPermit {
+                    fetchSchedule(api, stationId, route.number, date, type)
+                }
+                processSchedule(schedule, route.label, date, window)
+            }
+        }
+    }
+    requests.awaitAll()
 }
 
 private fun serviceDates(now: Instant): List<LocalDate> {

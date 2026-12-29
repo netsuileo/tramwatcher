@@ -5,13 +5,17 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +25,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TransitServiceTest {
-    private fun portal(response: (JsonObject) -> String): PortalApi {
+    private fun portal(response: suspend (JsonObject) -> String): PortalApi {
         val client = HttpClient(MockEngine) {
             engine {
                 addHandler { request ->
@@ -70,6 +74,34 @@ class TransitServiceTest {
     }
 
     @Test
+    fun limitsConcurrentScheduleRequestsToFour() = runBlocking {
+        val active = AtomicInteger()
+        val total = AtomicInteger()
+        val firstBatchReady = CompletableDeferred<Unit>()
+        val api = portal {
+            total.incrementAndGet()
+            val inFlight = active.incrementAndGet()
+            try {
+                assertTrue(inFlight <= 4, "Observed $inFlight simultaneous requests")
+                // Hold the first batch until all four permits are in use.
+                if (inFlight == 4) firstBatchReady.complete(Unit)
+                firstBatchReady.await()
+                """{"r":"ok","data":{"points":[]}}"""
+            } finally {
+                active.decrementAndGet()
+            }
+        }
+        val routes = (40..43).map { StationRoute(Transport.BUS, it.toString()) }
+        val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
+        try {
+            withTimeout(5_000) { loadTimetable(api, 701, routes, now) }
+            assertEquals(8, total.get())
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
     fun mergesOvernightAndEarlyMorningDeparturesAfterMidnight() = runBlocking {
         val api = portal { data ->
             val times = when (val date = data.getValue("date").jsonPrimitive.content) {
@@ -99,7 +131,7 @@ class TransitServiceTest {
 
     @Test
     fun includesYesterdayOnlyBeforeFourInTheMorning() = runBlocking {
-        val requestedDates = mutableSetOf<String>()
+        val requestedDates = ConcurrentHashMap.newKeySet<String>()
         val api = portal { data ->
             requestedDates += data.getValue("date").jsonPrimitive.content
             """{"r":"ok","data":{"points":[]}}"""
