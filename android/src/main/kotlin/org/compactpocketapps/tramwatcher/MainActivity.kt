@@ -1,4 +1,4 @@
-package app.tramwatcher
+package org.compactpocketapps.tramwatcher
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

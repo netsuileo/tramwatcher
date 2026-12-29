@@ -23,12 +23,12 @@ dependencies {
 }
 
 compose.resources {
-    packageOfResClass = "app.tramwatcher.desktop.resources"
+    packageOfResClass = "org.compactpocketapps.tramwatcher.desktop.resources"
 }
 
 compose.desktop {
     application {
-        mainClass = "app.tramwatcher.MainKt"
+        mainClass = "org.compactpocketapps.tramwatcher.MainKt"
 
         nativeDistributions {
             linux {

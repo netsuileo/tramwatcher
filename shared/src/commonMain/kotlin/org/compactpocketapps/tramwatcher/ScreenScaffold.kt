@@ -1,4 +1,4 @@
-package app.tramwatcher
+package org.compactpocketapps.tramwatcher
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

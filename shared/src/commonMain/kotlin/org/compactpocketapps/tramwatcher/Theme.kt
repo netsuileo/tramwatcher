@@ -1,4 +1,4 @@
-package app.tramwatcher
+package org.compactpocketapps.tramwatcher
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme

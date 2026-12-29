@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "tramwatcher"
-include(":shared", ":androidApp", ":desktopApp")
+include(":shared", ":android", ":desktop")

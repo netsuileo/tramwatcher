@@ -1,4 +1,4 @@
-package app.tramwatcher
+package org.compactpocketapps.tramwatcher
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

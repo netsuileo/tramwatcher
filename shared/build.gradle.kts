@@ -11,7 +11,7 @@ kotlin {
     jvmToolchain(27)
 
     android {
-        namespace = "app.tramwatcher.shared"
+        namespace = "org.compactpocketapps.tramwatcher.shared"
         buildToolsVersion = "36.0.0"
         compileSdk {
             version = release(36)

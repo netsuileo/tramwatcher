@@ -6,14 +6,14 @@ plugins {
 }
 
 android {
-    namespace = "app.tramwatcher"
+    namespace = "org.compactpocketapps.tramwatcher"
     buildToolsVersion = "36.0.0"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "app.tramwatcher"
+        applicationId = "org.compactpocketapps.tramwatcher"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
