@@ -22,5 +22,10 @@ captures/
 keystore.properties
 /install-release.sh
 
+# Arch Linux makepkg outputs
+/desktop/arch/pkg/
+/desktop/arch/src/
+/desktop/arch/*.pkg.tar.zst
+
 # OS metadata
 .DS_Store

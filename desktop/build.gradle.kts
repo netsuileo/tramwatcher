@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -37,7 +38,16 @@ compose.desktop {
             )
 
         nativeDistributions {
+            targetFormats(TargetFormat.Deb)
+            packageName = "tramwatcher"
+            packageVersion = providers.gradleProperty("appVersion").get()
+            description = "Public transport departures in Yekaterinburg"
+            vendor = "Compact Pocket Apps"
+            licenseFile.set(rootProject.file("LICENSE"))
+            modules("java.instrument", "java.net.http", "jdk.crypto.ec", "jdk.unsupported")
+
             linux {
+                shortcut = true
                 iconFile.set(project.file("src/main/composeResources/drawable/tramwatcher.png"))
             }
         }

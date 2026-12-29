@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tramwatcher
+Comment=Public transport departures in Yekaterinburg
+Exec=/opt/tramwatcher/bin/tramwatcher
+Icon=/opt/tramwatcher/lib/tramwatcher.png
+Categories=Utility;

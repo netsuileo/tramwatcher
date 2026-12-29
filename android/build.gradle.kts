@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val releaseStorePassword = providers.environmentVariable("TRAMWATCHER_STORE_PASSWORD").orNull
+
 android {
     namespace = "org.compactpocketapps.tramwatcher"
     buildToolsVersion = "36.0.0"
@@ -17,11 +19,24 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = providers.gradleProperty("appVersion").get()
     }
+
+    val releaseSigning =
+        if (!releaseStorePassword.isNullOrBlank()) {
+            signingConfigs.create("release") {
+                storeFile = rootProject.file(providers.environmentVariable("TRAMWATCHER_KEYSTORE").getOrElse("tramwatcher-release.jks"))
+                storePassword = releaseStorePassword
+                keyAlias = providers.environmentVariable("TRAMWATCHER_KEY_ALIAS").getOrElse("tramwatcher")
+                keyPassword = providers.environmentVariable("TRAMWATCHER_KEY_PASSWORD").orNull ?: releaseStorePassword
+            }
+        } else {
+            null
+        }
 
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

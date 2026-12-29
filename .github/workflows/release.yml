@@ -1,0 +1,78 @@
+name: Release packages
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check release version
+        run: |
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected release tag v$version, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot dpkg-dev
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+
+      - name: Run checks and build Linux application and Debian package
+        run: ./gradlew spotlessCheck :shared:jvmTest :desktop:createDistributable :desktop:packageDeb
+
+      - name: Build Arch Linux package
+        run: |
+          docker run --rm --network none \
+            --volume "$PWD:/project:ro" \
+            --volume "$PWD/desktop/arch:/project/desktop/arch" \
+            --workdir /project/desktop/arch \
+            --env BUILDER_UID="$(id -u)" \
+            archlinux:base-devel bash -ec '
+              useradd --create-home --uid "$BUILDER_UID" builder
+              runuser -u builder -- makepkg --nodeps --clean
+            '
+
+      - name: Sign and verify Android release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          TRAMWATCHER_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          TRAMWATCHER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'tramwatcher' }}
+          TRAMWATCHER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          : "${KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
+          : "${TRAMWATCHER_STORE_PASSWORD:?Missing ANDROID_STORE_PASSWORD}"
+          umask 077
+          export TRAMWATCHER_KEYSTORE="$RUNNER_TEMP/tramwatcher-release.jks"
+          trap 'rm -f "$TRAMWATCHER_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$TRAMWATCHER_KEYSTORE"
+          unset KEYSTORE_BASE64
+          ./gradlew --no-daemon :android:assembleRelease
+          apk=android/build/outputs/apk/release/android-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          cp "$apk" "tramwatcher-${GITHUB_REF_NAME#v}.apk"
+
+      - name: Attach packages to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            "tramwatcher-${GITHUB_REF_NAME#v}.apk" \
+            desktop/build/compose/binaries/main/deb/*.deb \
+            desktop/arch/*.pkg.tar.zst

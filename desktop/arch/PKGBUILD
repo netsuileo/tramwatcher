@@ -1,0 +1,18 @@
+pkgname=tramwatcher
+pkgver=$(sed -n 's/^appVersion=//p' "$startdir/../../gradle.properties")
+pkgrel=1
+pkgdesc='Public transport departures in Yekaterinburg'
+arch=('x86_64')
+url='https://github.com/netsuileo/tramwatcher'
+license=('MIT')
+depends=('alsa-lib' 'fontconfig' 'libglvnd' 'libxext' 'libxi' 'libxrender' 'libxtst')
+# Compose already built the application image, including a trimmed Java runtime.
+options=('!strip' '!debug')
+
+package() {
+    install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+    cp -a "$startdir/../build/compose/binaries/main/app/tramwatcher" "$pkgdir/opt/"
+    ln -s /opt/tramwatcher/bin/tramwatcher "$pkgdir/usr/bin/tramwatcher"
+    install -Dm644 "$startdir/tramwatcher.desktop" "$pkgdir/usr/share/applications/tramwatcher.desktop"
+    install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/tramwatcher/LICENSE"
+}
