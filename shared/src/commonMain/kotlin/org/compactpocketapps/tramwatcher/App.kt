@@ -1,5 +1,6 @@
 package org.compactpocketapps.tramwatcher
 
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
@@ -26,7 +27,10 @@ import kotlinx.io.IOException
 @Composable
 fun App(dataDirectory: String, cacheDirectory: String) {
     val searchText = rememberTextFieldState()
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberSearchBarState(
+        animationSpecForExpand = snap(),
+        animationSpecForCollapse = snap(),
+    )
     val store = remember { StationStore(dataDirectory, cacheDirectory) }
     val service = remember { TransitService(store) }
     val scope = rememberCoroutineScope()

@@ -122,7 +122,26 @@ private fun FavoriteStations(
                 supportingContent = { Text("Search for a stop and tap its star to add it here.") },
             )
         } else {
-            StationList(stations, listState, onStationSelected)
+            val trams = stations.filter { it.isTramStop }
+            val buses = stations.filterNot { it.isTramStop }
+            LazyColumn(state = listState) {
+                if (trams.isNotEmpty()) {
+                    item(key = "tram-favorites-header") {
+                        SectionHeader("Trams", Icons.Filled.Tram)
+                    }
+                    items(trams, key = { "tram-favorite-${it.id}" }) { station ->
+                        StationListItem(station, onStationSelected)
+                    }
+                }
+                if (buses.isNotEmpty()) {
+                    item(key = "bus-favorites-header") {
+                        SectionHeader("Buses", Icons.Filled.DirectionsBus)
+                    }
+                    items(buses, key = { "bus-favorite-${it.id}" }) { station ->
+                        StationListItem(station, onStationSelected)
+                    }
+                }
+            }
         }
     }
 }
@@ -140,19 +159,28 @@ private fun StationList(
     }
     LazyColumn(state = listState) {
         items(stations, key = { it.id }) { station ->
-            ListItem(
-                modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
-                leadingContent = {
-                    if (station.isTramStop) {
-                        Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
-                    } else {
-                        Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
-                    }
-                },
-                headlineContent = { Text(station.name) },
-                supportingContent = { StationSubtitle(station) },
-                trailingContent = trailingContent?.let { action -> { action(station) } },
-            )
+            StationListItem(station, onStationSelected, trailingContent)
         }
     }
+}
+
+@Composable
+private fun StationListItem(
+    station: Station,
+    onStationSelected: (Station) -> Unit,
+    trailingContent: (@Composable (Station) -> Unit)? = null,
+) {
+    ListItem(
+        modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
+        leadingContent = {
+            if (station.isTramStop) {
+                Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
+            } else {
+                Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
+            }
+        },
+        headlineContent = { Text(station.name) },
+        supportingContent = { StationSubtitle(station) },
+        trailingContent = trailingContent?.let { action -> { action(station) } },
+    )
 }
