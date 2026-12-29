@@ -1,6 +1,5 @@
 package org.compactpocketapps.tramwatcher
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -8,16 +7,16 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val LiveryRed = Color(0xFFAD302B)
+private val TramRed = Color(0xFFAD302B)
 private val BusGreen = Color(0xFF21663C)
-private val LiveryCream = Color(0xFFFFF0CF)
+private val Cream = Color(0xFFFFF0CF)
 private val Charcoal = Color(0xFF302725)
 private val WarmSand = Color(0xFFF1E4D2)
 private val MutedUmber = Color(0xFF63534A)
 
 private val TramwatcherColors = lightColorScheme(
-    primary = LiveryRed,
-    onPrimary = LiveryCream,
+    primary = TramRed,
+    onPrimary = Cream,
     primaryContainer = Color(0xFFFBD9CD),
     onPrimaryContainer = Color(0xFF431210),
     secondary = Color(0xFF754638),
@@ -44,10 +43,9 @@ internal fun TramwatcherTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = TramwatcherColors, content = content)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun tramwatcherTopAppBarColors(isTramStop: Boolean): TopAppBarColors {
-    val background = if (isTramStop) LiveryRed else BusGreen
+    val background = if (isTramStop) TramRed else BusGreen
     return TopAppBarDefaults.topAppBarColors(
         containerColor = background,
         scrolledContainerColor = background,

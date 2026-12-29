@@ -22,10 +22,12 @@ internal suspend fun loadTimetable(
     now: Instant,
 ): Timetable {
     val local = now.toLocalDateTime(cityTimeZone)
-    // Early morning trips can belong to the previous service day.
-    val first = if (local.hour < 4) local.date.minus(1, DateTimeUnit.DAY) else local.date
-    val until = now + 1.hours
-    val last = until.toLocalDateTime(cityTimeZone).date
+    val until = now + 24.hours
+    val dates = if (local.hour < 4) {
+        arrayOf(local.date.minus(1, DateTimeUnit.DAY), local.date, local.date.plus(1, DateTimeUnit.DAY))
+    } else {
+        arrayOf(local.date, local.date.plus(1, DateTimeUnit.DAY))
+    }
     val departures = mutableListOf<Pair<Instant, Departure>>()
     var incomplete = false
     val lines = routes.map { transport(it.routeTypeId) to it.number }.distinct()
@@ -35,8 +37,7 @@ internal suspend fun loadTimetable(
             continue
         }
         val route = "${type.label} $number"
-        var date = first
-        while (date <= last) {
+        for (date in dates) {
             val schedule = try {
                 api.getStationSchedulesFull(stationId, number, date, type.code)
             } catch (_: PortalApiException) {
@@ -44,32 +45,37 @@ internal suspend fun loadTimetable(
             } catch (_: IOException) {
                 null
             }
-            if (schedule?.points == null && schedule?.intervals == null) incomplete = true
-            for (point in schedule?.points.orEmpty()) {
-                val time = serviceTime(date, point.time)
-                if (time == null) {
-                    incomplete = true
-                } else if (time in now..until) {
-                    val destination = point.subroute?.lastStation?.name?.trim()?.ifEmpty { null }
-                    departures += time to Departure(route, destination, time.cityTime())
-                }
-            }
-            for (interval in schedule?.intervals.orEmpty()) {
-                val start = serviceTime(date, interval.startTime)
-                val end = serviceTime(date, interval.endTime)
-                if (start == null || end == null || interval.intervalInMin <= 0) {
-                    incomplete = true
-                    continue
-                }
-                val finish = if (end < start) end + 1.days else end
-                if (finish < now || start > until) continue
-                val range = "${start.cityTime()}–${finish.cityTime()}"
-                departures += start to Departure(route, "Every ${interval.intervalInMin} min", range)
-            }
-            date = date.plus(1, DateTimeUnit.DAY)
+            val result = processSchedule(schedule, route, date, now, until)
+            departures += result.departures
+            if (result.incomplete) incomplete = true
         }
     }
     return Timetable(departures.sortedBy { it.first }.map { it.second }.distinct(), incomplete)
+}
+
+private data class ProcessedSchedule(val departures: List<Pair<Instant, Departure>>, val incomplete: Boolean)
+
+private fun processSchedule(
+    schedule: StationScheduleResponse?,
+    route: String,
+    date: LocalDate,
+    now: Instant,
+    until: Instant,
+): ProcessedSchedule {
+    val departures = mutableListOf<Pair<Instant, Departure>>()
+    var incomplete = false
+    val points = schedule?.points
+    if (points == null) return ProcessedSchedule(departures, incomplete = true)
+    for (point in points) {
+        val time = serviceTime(date, point.time)
+        if (time == null) {
+            incomplete = true
+        } else if (time in now..until) {
+            val destination = point.subroute?.lastStation?.name?.trim()?.ifEmpty { null }
+            departures += time to Departure(route, destination, time.cityTime())
+        }
+    }
+    return ProcessedSchedule(departures, incomplete)
 }
 
 // The portal can encode the next day's 00:15 as either 1.00:15:00 or 24:15.

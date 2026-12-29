@@ -119,7 +119,6 @@ internal data class StationForecastResponse(
 @Serializable
 internal data class StationScheduleResponse(
     val points: List<SchedulePointResponse>? = null,
-    val intervals: List<ScheduleIntervalResponse>? = null,
 )
 
 @Serializable
@@ -130,9 +129,6 @@ internal data class ScheduleSubrouteResponse(val lastStation: ScheduleDestinatio
 
 @Serializable
 internal data class ScheduleDestinationResponse(val name: String? = null)
-
-@Serializable
-internal data class ScheduleIntervalResponse(val startTime: String, val endTime: String, val intervalInMin: Int)
 
 // The portal sends route numbers as either JSON integers or strings.
 private object RouteNumberSerializer : JsonTransformingSerializer<String>(String.serializer()) {

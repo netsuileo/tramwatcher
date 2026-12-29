@@ -2,8 +2,8 @@ package org.compactpocketapps.tramwatcher
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -56,21 +56,26 @@ internal fun StationDetailsScreen(
             }
         },
     ) { contentModifier ->
-        Column(contentModifier.verticalScroll(rememberScrollState())) {
-            SectionHeader("Live predictions", Icons.Filled.Sensors)
-            DepartureSection(predictions) { departures ->
-                if (departures.isEmpty()) {
-                    ListItem(headlineContent = { Text("No live predictions available right now.") })
+        LazyColumn(contentModifier) {
+            item { SectionHeader("Live predictions", Icons.Filled.Sensors) }
+            when (val state = predictions) {
+                LoadState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                is LoadState.Error -> item { ErrorItem(state.message) }
+                is LoadState.Ready -> {
+                    if (state.data.isEmpty()) item { MessageItem("No live predictions available right now.") }
+                    items(state.data) { DepartureItem(it) }
                 }
-                DepartureList(departures)
             }
-            SectionHeader("Scheduled departures · Next hour", Icons.Filled.Schedule)
-            DepartureSection(schedule) { timetable ->
-                DepartureList(timetable.departures)
-                if (timetable.incomplete) {
-                    ListItem(headlineContent = { Text("Some timetable data is unavailable.") })
-                } else if (timetable.departures.isEmpty()) {
-                    ListItem(headlineContent = { Text("No scheduled departures in the next hour.") })
+            item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
+            when (val state = schedule) {
+                LoadState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                is LoadState.Error -> item { ErrorItem(state.message) }
+                is LoadState.Ready -> {
+                    if (state.data.incomplete) item { MessageItem("Some timetable data is unavailable.") }
+                    if (state.data.departures.isEmpty() && !state.data.incomplete) {
+                        item { MessageItem("No scheduled departures in the next 24 hours.") }
+                    }
+                    items(state.data.departures) { DepartureItem(it) }
                 }
             }
         }
@@ -78,15 +83,22 @@ internal fun StationDetailsScreen(
 }
 
 @Composable
-private fun <T> DepartureSection(state: LoadState<T>, content: @Composable (T) -> Unit) {
-    when (state) {
-        LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        is LoadState.Error -> ListItem(
-            headlineContent = { Text(state.message, color = MaterialTheme.colorScheme.error) },
-        )
+private fun ErrorItem(message: String) {
+    ListItem(headlineContent = { Text(message, color = MaterialTheme.colorScheme.error) })
+}
 
-        is LoadState.Ready -> content(state.data)
-    }
+@Composable
+private fun MessageItem(message: String) {
+    ListItem(headlineContent = { Text(message) })
+}
+
+@Composable
+private fun DepartureItem(departure: Departure) {
+    ListItem(
+        headlineContent = { Text(departure.route) },
+        supportingContent = departure.destination?.let { destination -> { Text(destination) } },
+        trailingContent = { Text(departure.time) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,7 +117,7 @@ private fun StationDetailsHeader(
             Column {
                 Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    StationSubtitle(station, suffix = " · Yekaterinburg time")
+                    StationSubtitle(station)
                 }
             }
         },
@@ -131,17 +143,6 @@ internal fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> 
             imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
             tint = tint,
             contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
-        )
-    }
-}
-
-@Composable
-private fun DepartureList(departures: List<Departure>) {
-    for (departure in departures) {
-        ListItem(
-            headlineContent = { Text(departure.route) },
-            supportingContent = departure.destination?.let { destination -> { Text(destination) } },
-            trailingContent = { Text(departure.time) },
         )
     }
 }

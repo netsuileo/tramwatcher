@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 val AppContentMaxWidth = 560.dp
 
 @Composable
-internal fun StationSubtitle(station: Station, suffix: String = "") {
+internal fun StationSubtitle(station: Station) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(station.subtitle, maxLines = 1)
         station.direction?.let { degrees ->
@@ -35,7 +35,6 @@ internal fun StationSubtitle(station: Station, suffix: String = "") {
                 modifier = Modifier.rotate(degrees.toFloat()),
             )
         }
-        if (suffix.isNotEmpty()) Text(suffix, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

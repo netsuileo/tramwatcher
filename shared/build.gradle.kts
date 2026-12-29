@@ -34,6 +34,7 @@ kotlin {
             implementation(libs.compose.material.icons.extended)
             implementation(libs.compose.navigation.event)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.io.core)
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)
         }

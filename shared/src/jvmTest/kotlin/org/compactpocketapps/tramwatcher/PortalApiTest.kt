@@ -107,7 +107,6 @@ class PortalApiTest {
             val schedule = api.getStationSchedulesFull(12345, "7", LocalDate(2026, 12, 29), "Тр")
             val destination = ScheduleSubrouteResponse(ScheduleDestinationResponse("Центр"))
             assertEquals(listOf(SchedulePointResponse("1.00:14:00", destination)), schedule.points)
-            assertEquals(listOf(ScheduleIntervalResponse("23:00:00", "1.00:30:00", 10)), schedule.intervals)
             assertEquals(1, tokenFetches)
             assertEquals(4, clientIds.size)
             assertEquals(1, clientIds.toSet().size)

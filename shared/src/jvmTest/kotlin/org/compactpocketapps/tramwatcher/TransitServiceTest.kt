@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -34,7 +35,9 @@ class TransitServiceTest {
     @Test
     fun searchesOneCatalogByNameOrIdAndKeepsDistinctBoardingPoints() = runBlocking {
         var requests = 0
+        val directory = createTempDirectory().toFile()
         val service = TransitService(
+            StationStore(directory.path, directory.path),
             portal { data ->
                 requests++
                 assertEquals("", data.getValue("q").jsonPrimitive.content)
@@ -52,9 +55,14 @@ class TransitServiceTest {
             assertEquals(209, station.direction)
             assertEquals("Stop #701 · SW", station.subtitle)
             assertEquals("Stop #702", catalog.search("702").single().subtitle)
+            assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog())
             assertEquals(1, requests)
+            directory.resolve("catalog.json").writeText("invalid json")
+            assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog())
+            assertEquals(2, requests)
         } finally {
             service.close()
+            directory.deleteRecursively()
         }
     }
 
@@ -80,9 +88,9 @@ class TransitServiceTest {
             assertTrue(timetable.incomplete)
             assertEquals(
                 listOf(
-                    Departure("Bus 7", "Every 10 min", "23:00–00:30"),
                     Departure("Bus 7", null, "00:05"),
                     Departure("Bus 7", null, "00:15"),
+                    Departure("Bus 7", null, "00:40"),
                 ),
                 timetable.departures,
             )

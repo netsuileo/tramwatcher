@@ -5,6 +5,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -12,9 +14,13 @@ import kotlin.time.Instant
 
 private val compassPoints = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
+@Serializable
 internal data class Station(val id: String, val name: String, val direction: Int? = null) {
     // The portal uses this ID threshold for its icons, not a guaranteed stop type.
+    @Transient
     val isTramStop = id.toInt() >= 10_000
+
+    @Transient
     val subtitle = if (direction == null) {
         "Stop #$id"
     } else {
@@ -40,10 +46,16 @@ internal sealed interface LoadState<out T> {
     data class Error(val message: String) : LoadState<Nothing>
 }
 
-internal class TransitService(private val api: PortalApi = PortalApi()) {
+internal class TransitService(private val store: StationStore, private val api: PortalApi = PortalApi()) {
     suspend fun loadCatalog(): LoadState<StationCatalog> = load {
+        store.readCatalog()?.let { return@load StationCatalog(it) }
         val stations = api.getStations("")
         if (stations.isEmpty()) throw PortalApiException("The portal returned an empty stop list.")
+        try {
+            store.saveCatalog(stations)
+        } catch (_: IOException) {
+            // A cache write failure should not prevent searching a successful download.
+        }
         StationCatalog(stations)
     }
 
