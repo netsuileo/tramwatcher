@@ -54,7 +54,7 @@ For a local signed build, run this in Bash. The password stays out of shell hist
 )
 ```
 
-The signed APK is `android/build/outputs/apk/release/android-release.apk`. Without `TRAMWATCHER_STORE_PASSWORD`, Gradle builds an unsigned release instead. Never publish an unsigned or debug-signed APK. Keep a secure backup of the release key and passwords; updates must use the same signing identity.
+The signed APK is `android/build/outputs/apk/release/android-release.apk`. Without `TRAMWATCHER_STORE_PASSWORD`, Gradle builds an unsigned release instead. Keep a secure backup of the release key and passwords; updates must use the same signing identity.
 
 Android cannot install a production-signed update over a debug-signed build of the same app. Uninstalling the old build removes its local favorites and cache.
 
@@ -77,30 +77,6 @@ On Arch Linux, install `base-devel` and run the following as a regular user:
 
 The Arch package is written to `desktop/arch/`. Its `PKGBUILD` uses the locally built Compose application image.
 
-## Publishing a GitHub release
-
-In **Settings → Secrets and variables → Actions**, add the following repository secrets:
-
-| Secret | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded release keystore (required) |
-| `ANDROID_STORE_PASSWORD` | Keystore password (required) |
-| `ANDROID_KEY_ALIAS` | Only if the alias is not `tramwatcher` |
-| `ANDROID_KEY_PASSWORD` | Only if different from the keystore password |
-
-With the GitHub CLI authenticated, you can send the keystore directly to GitHub without printing its contents, and enter the password at the prompt:
-
-```sh
-base64 -w 0 tramwatcher-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
-gh secret set ANDROID_STORE_PASSWORD
-```
-
-Base64 is not encryption. Never commit the encoded value, keystore, or passwords. Only publish releases from trusted commits: the release build has access to the signing credentials.
-
-1. Set `appVersion` in `gradle.properties` and increase `versionCode` in `android/build.gradle.kts` for each Android update.
-2. Push the release commit, including the [release workflow](.github/workflows/release.yml), to GitHub.
-3. Create and publish a GitHub release for that commit with the tag `v` followed by `appVersion` (for example, `v0.1.0`).
-4. Check **Actions → Release packages**. Once the checks and builds pass, the workflow attaches the signed APK, `.deb`, and `.pkg.tar.zst` to that release. A tag push or a saved draft alone does not run it.
 
 ## Data source and license
 
