@@ -7,8 +7,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AirportShuttle
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Tram
@@ -24,6 +26,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,22 +41,27 @@ internal fun StationDetailsScreen(
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
-    var routes by remember(station.id) { mutableStateOf<LoadState<List<StationRoute>>>(LoadState.Loading) }
-    var predictions by remember(station.id) { mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading) }
-    var schedule by remember(station.id) { mutableStateOf<LoadState<Timetable>>(LoadState.Loading) }
+    var refreshCount by remember { mutableIntStateOf(0) }
+    var routes by remember(station.id, refreshCount) {
+        mutableStateOf<LoadState<List<StationRoute>>>(LoadState.Loading)
+    }
+    var predictions by remember(station.id, refreshCount) {
+        mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading)
+    }
+    var schedule by remember(station.id, refreshCount) {
+        mutableStateOf<LoadState<Timetable>>(LoadState.Loading)
+    }
 
-    LaunchedEffect(station.id, routes) {
-        if (routes == LoadState.Loading) routes = service.routes(station)
+    LaunchedEffect(station.id, refreshCount) {
+        predictions = service.predictions(station)
     }
-    LaunchedEffect(station.id, predictions) {
-        if (predictions == LoadState.Loading) predictions = service.predictions(station)
-    }
-    LaunchedEffect(station.id, routes, schedule) {
-        if (schedule != LoadState.Loading) return@LaunchedEffect
-        schedule = when (val currentRoutes = routes) {
+    LaunchedEffect(station.id, refreshCount) {
+        val routeResult = service.routes(station)
+        routes = routeResult
+        schedule = when (routeResult) {
+            is LoadState.Ready -> service.schedule(station, routeResult.data)
+            is LoadState.Error -> routeResult
             LoadState.Loading -> LoadState.Loading
-            is LoadState.Error -> currentRoutes
-            is LoadState.Ready -> service.schedule(station, currentRoutes.data)
         }
     }
 
@@ -64,41 +72,44 @@ internal fun StationDetailsScreen(
                 isFavorite = isFavorite,
                 onFavoriteChange = onFavoriteChange,
                 onBack = onBack,
-                loading = predictions == LoadState.Loading || routes == LoadState.Loading,
-                onRefresh = {
-                    routes = LoadState.Loading
-                    predictions = LoadState.Loading
-                    schedule = LoadState.Loading
-                },
+                refreshEnabled = predictions != LoadState.Loading && routes != LoadState.Loading,
+                onRefresh = { refreshCount++ },
             )
         },
     ) { contentModifier ->
         LazyColumn(contentModifier) {
-            sectionContent(routes) { stationRoutes ->
-                if (stationRoutes.isNotEmpty()) {
-                    item {
-                        val icon = if (station.isTramStop) Icons.Filled.Tram else Icons.Filled.DirectionsBus
-                        SectionHeader(routeNumbers(stationRoutes).joinToString(", "), icon)
-                    }
-                }
-            }
-
-            item { SectionHeader("Live predictions", Icons.Filled.Sensors) }
-            sectionContent(predictions) { departures ->
-                if (departures.isEmpty()) item { MessageItem("No live predictions available right now.") }
-                items(departures) { DepartureItem(it) }
-            }
-
-            item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
-            sectionContent(schedule) { timetable ->
-                if (timetable.incomplete) {
-                    item { MessageItem("Some timetable data is unavailable.") }
-                } else if (timetable.departures.isEmpty()) {
-                    item { MessageItem("No scheduled departures in the next 24 hours.") }
-                }
-                items(timetable.departures) { DepartureItem(it) }
-            }
+            routeHeaders(routes)
+            livePredictions(predictions)
+            scheduledDepartures(schedule)
         }
+    }
+}
+
+private fun LazyListScope.routeHeaders(routes: LoadState<List<StationRoute>>) {
+    sectionContent(routes) { stationRoutes ->
+        for ((transport, numbers) in routeNumbersByHeader(stationRoutes)) {
+            item { SectionHeader(numbers.joinToString(", "), routeIcon(transport)) }
+        }
+    }
+}
+
+private fun LazyListScope.livePredictions(predictions: LoadState<List<Departure>>) {
+    item { SectionHeader("Live predictions", Icons.Filled.Sensors) }
+    sectionContent(predictions) { departures ->
+        if (departures.isEmpty()) item { MessageItem("No live predictions available right now.") }
+        items(departures) { DepartureItem(it) }
+    }
+}
+
+private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
+    item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
+    sectionContent(schedule) { timetable ->
+        if (timetable.incomplete) {
+            item { MessageItem("Some timetable data is unavailable.") }
+        } else if (timetable.departures.isEmpty()) {
+            item { MessageItem("No scheduled departures in the next 24 hours.") }
+        }
+        items(timetable.departures) { DepartureItem(it) }
     }
 }
 
@@ -108,6 +119,13 @@ private fun <T> LazyListScope.sectionContent(state: LoadState<T>, content: LazyL
         is LoadState.Error -> item { ErrorItem(state.message) }
         is LoadState.Ready -> content(state.data)
     }
+}
+
+private fun routeIcon(transport: Transport?) = when (transport) {
+    Transport.TRAM -> Icons.Filled.Tram
+    Transport.BUS, Transport.TROLLEYBUS -> Icons.Filled.DirectionsBus
+    Transport.ROUTE_TAXI -> Icons.Filled.AirportShuttle
+    null -> Icons.Filled.Route
 }
 
 @Composable
@@ -136,7 +154,7 @@ private fun StationDetailsHeader(
     isFavorite: Boolean,
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
-    loading: Boolean,
+    refreshEnabled: Boolean,
     onRefresh: () -> Unit,
 ) {
     TopAppBar(
@@ -155,7 +173,7 @@ private fun StationDetailsHeader(
             }
         },
         actions = {
-            IconButton(onClick = onRefresh, enabled = !loading) {
+            IconButton(onClick = onRefresh, enabled = refreshEnabled) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Refresh departures")
             }
             FavoriteButton(isFavorite, onFavoriteChange)

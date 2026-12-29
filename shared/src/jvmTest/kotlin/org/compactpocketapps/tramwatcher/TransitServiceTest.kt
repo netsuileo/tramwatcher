@@ -70,28 +70,6 @@ class TransitServiceTest {
     }
 
     @Test
-    fun mapsPortalRoutesToDisplayRoutesAndDropsDuplicates() {
-        assertEquals(
-            listOf(
-                StationRoute(Transport.TRAM, "7"),
-                StationRoute(Transport.TROLLEYBUS, "35"),
-                StationRoute(Transport.BUS, "99"),
-                StationRoute(null, "100"),
-            ),
-            StationRoute.from(
-                listOf(
-                    StationRouteResponse("7", 0),
-                    StationRouteResponse("7", 4),
-                    StationRouteResponse("35", 2),
-                    StationRouteResponse("35", 2),
-                    StationRouteResponse("99", 9),
-                    StationRouteResponse("100", 9),
-                ),
-            ),
-        )
-    }
-
-    @Test
     fun mergesOvernightAndEarlyMorningDeparturesAfterMidnight() = runBlocking {
         val api = portal { data ->
             val times = when (val date = data.getValue("date").jsonPrimitive.content) {

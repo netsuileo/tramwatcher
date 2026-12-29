@@ -43,6 +43,15 @@ internal fun routeLabel(type: Transport?, number: String?): String {
     return if (number == null) label else "$label $number"
 }
 
-internal fun routeNumbers(routes: List<StationRoute>): List<String> = routes.map { it.number }
-    .distinct()
-    .sortedBy { it.lowercase() }
+// Trolleybuses share the bus header but keep their own labels and timetable codes.
+private val StationRoute.headerType: Transport?
+    get() = if (type == Transport.TROLLEYBUS) Transport.BUS else type
+
+private val routeNumberOrder = compareBy<StationRoute> { route ->
+    route.number.takeWhile(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE
+}.thenBy { it.number.lowercase() }
+
+internal fun routeNumbersByHeader(routes: List<StationRoute>): Map<Transport?, List<String>> = routes
+    .sortedWith(routeNumberOrder)
+    .groupBy(StationRoute::headerType, StationRoute::number)
+    .mapValues { (_, numbers) -> numbers.distinct() }
