@@ -12,18 +12,16 @@ kotlin {
 
     android {
         namespace = "app.tramwatcher.shared"
-        buildToolsVersion = "36.1.0"
+        buildToolsVersion = "36.0.0"
         compileSdk {
-            version = release(36) {
-                minorApiLevel = 1
-            }
+            version = release(36)
         }
-        minSdk = 26
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        minSdk = 24
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_27)
     }
 
     jvm {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_27)
     }
 
     sourceSets {

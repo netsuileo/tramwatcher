@@ -7,17 +7,15 @@ plugins {
 
 android {
     namespace = "app.tramwatcher"
-    buildToolsVersion = "36.1.0"
+    buildToolsVersion = "36.0.0"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(36)
     }
 
     defaultConfig {
         applicationId = "app.tramwatcher"
-        minSdk = 26
-        targetSdk = 36
+        minSdk = 24
+        targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -33,14 +31,14 @@ android {
     buildFeatures.compose = true
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_27
+        targetCompatibility = JavaVersion.VERSION_27
     }
 }
 
 kotlin {
     jvmToolchain(27)
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_27)
 }
 
 dependencies {
