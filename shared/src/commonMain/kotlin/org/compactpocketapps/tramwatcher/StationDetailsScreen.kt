@@ -7,9 +7,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,8 +23,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun StopDetailsScreen(stop: Stop, onBack: () -> Unit) {
-    ScreenScaffold(topBar = { StopDetailsHeader(stop = stop, onBack = onBack) }) { contentModifier ->
+internal fun StationDetailsScreen(
+    station: Station,
+    isFavorite: Boolean,
+    onFavoriteChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    ScreenScaffold(
+        topBar = {
+            StationDetailsHeader(
+                station = station,
+                isFavorite = isFavorite,
+                onFavoriteChange = onFavoriteChange,
+                onBack = onBack,
+            )
+        },
+    ) { contentModifier ->
         Column(
             modifier = contentModifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -34,13 +51,18 @@ internal fun StopDetailsScreen(stop: Stop, onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StopDetailsHeader(stop: Stop, onBack: () -> Unit) {
+private fun StationDetailsHeader(
+    station: Station,
+    isFavorite: Boolean,
+    onFavoriteChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     TopAppBar(
         title = {
             Column {
-                Text(stop.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "Stop #${stop.id} · Sample data, not live",
+                    "Stop #${station.id} · Sample data, not live",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -53,6 +75,14 @@ private fun StopDetailsHeader(stop: Stop, onBack: () -> Unit) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back to stops",
+                )
+            }
+        },
+        actions = {
+            IconToggleButton(checked = isFavorite, onCheckedChange = onFavoriteChange) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.Star,
+                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
                 )
             }
         },
@@ -81,7 +111,6 @@ private fun DepartureRow(departure: SampleDeparture) {
         trailingContent = { Text(departure.time, color = MaterialTheme.colorScheme.primary) },
     )
 }
-
 
 private data class SampleDeparture(val route: String, val destination: String, val time: String)
 

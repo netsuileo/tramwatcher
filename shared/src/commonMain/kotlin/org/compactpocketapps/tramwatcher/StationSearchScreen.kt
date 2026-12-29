@@ -12,11 +12,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,42 +37,91 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun StopSearchScreen(
+internal fun StationSearchScreen(
     searchText: TextFieldState,
     isSearching: Boolean,
+    searchState: StationSearchState,
     listState: LazyListState,
+    favoriteStations: List<Station>,
+    favoriteListState: LazyListState,
+    onSearch: () -> Unit,
     onOpenSearch: () -> Unit,
+    onClearSearch: () -> Unit,
     onCloseSearch: () -> Unit,
-    onStopSelected: (Stop) -> Unit,
+    onStationSelected: (Station) -> Unit,
 ) {
+    val canSearch = searchState != StationSearchState.Loading
+    val focusManager = LocalFocusManager.current
+    val submitSearch = {
+        if (canSearch) {
+            focusManager.clearFocus()
+            onSearch()
+        }
+    }
+
     ScreenScaffold(
         topBar = {
-            StopSearchAppBar(
+            StationSearchAppBar(
                 searchText = searchText,
                 isSearching = isSearching,
+                canClearSearch = searchText.text.isNotEmpty() || searchState != StationSearchState.Idle,
+                onSearch = submitSearch,
                 onOpenSearch = onOpenSearch,
+                onClearSearch = onClearSearch,
                 onCloseSearch = onCloseSearch,
             )
         },
     ) { contentModifier ->
-        StopSearchResults(
-            query = searchText.text.toString(),
-            listState = listState,
-            onStopSelected = onStopSelected,
-            modifier = contentModifier,
-        )
+        Column(
+            modifier = contentModifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (isSearching) {
+                Button(onClick = submitSearch, enabled = canSearch) {
+                    Text("Search stops")
+                }
+            }
+
+            when (searchState) {
+                StationSearchState.Idle -> FavoriteStations(
+                    stations = favoriteStations,
+                    listState = favoriteListState,
+                    onStationSelected = onStationSelected,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+
+                StationSearchState.Loading -> Text("Searching…")
+                is StationSearchState.Error -> Text(searchState.message, color = MaterialTheme.colorScheme.error)
+                is StationSearchState.Results -> {
+                    val heading = if (searchState.query.isEmpty()) "Stops" else "Stops matching ${searchState.query}"
+                    Text(heading, style = MaterialTheme.typography.titleMedium)
+                    if (searchState.stations.isEmpty()) {
+                        Text("No stops found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        StationList(
+                            stations = searchState.stations,
+                            listState = listState,
+                            onStationSelected = onStationSelected,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StopSearchAppBar(
+private fun StationSearchAppBar(
     searchText: TextFieldState,
     isSearching: Boolean,
+    canClearSearch: Boolean,
+    onSearch: () -> Unit,
     onOpenSearch: () -> Unit,
+    onClearSearch: () -> Unit,
     onCloseSearch: () -> Unit,
 ) {
-    val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
 
     TopAppBar(
@@ -87,7 +136,7 @@ private fun StopSearchAppBar(
                     lineLimits = TextFieldLineLimits.SingleLine,
                     placeholder = { Text("Search stops") },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = { focusManager.clearFocus() },
+                    onKeyboardAction = { onSearch() },
                 )
                 LaunchedEffect(Unit) { focusRequester.requestFocus() }
             } else {
@@ -101,16 +150,16 @@ private fun StopSearchAppBar(
         },
         actions = {
             if (!isSearching) {
-                SearchStopsButton(onClick = onOpenSearch)
-            } else if (searchText.text.isNotEmpty()) {
-                ClearSearchButton(onClick = { searchText.clearText() })
+                SearchStationsButton(onClick = onOpenSearch)
+            } else if (canClearSearch) {
+                ClearSearchButton(onClick = onClearSearch)
             }
         },
     )
 }
 
 @Composable
-private fun SearchStopsButton(onClick: () -> Unit) {
+private fun SearchStationsButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(Icons.Filled.Search, contentDescription = "Search stops")
     }
@@ -131,30 +180,24 @@ private fun CloseSearchButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun StopSearchResults(
-    query: String,
+private fun FavoriteStations(
+    stations: List<Station>,
     listState: LazyListState,
-    onStopSelected: (Stop) -> Unit,
+    onStationSelected: (Station) -> Unit,
     modifier: Modifier,
 ) {
-    val search = query.trim()
-    val visibleStops = sampleStops.filter { stop ->
-        stop.name.contains(search, ignoreCase = true) || stop.id.contains(search)
-    }
-
-    Column(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Sample stops", style = MaterialTheme.typography.titleMedium)
-
-        if (visibleStops.isEmpty()) {
-            Text("No stops match your search.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Favorite stops", style = MaterialTheme.typography.titleMedium)
+        if (stations.isEmpty()) {
+            Text(
+                "No favorites yet. Open a stop and tap the star to add it.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         } else {
-            StopList(
-                stops = visibleStops,
+            StationList(
+                stations = stations,
                 listState = listState,
-                onStopSelected = onStopSelected,
+                onStationSelected = onStationSelected,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -162,36 +205,28 @@ private fun StopSearchResults(
 }
 
 @Composable
-private fun StopList(
-    stops: List<Stop>,
+private fun StationList(
+    stations: List<Station>,
     listState: LazyListState,
-    onStopSelected: (Stop) -> Unit,
+    onStationSelected: (Station) -> Unit,
     modifier: Modifier,
 ) {
     LazyColumn(modifier = modifier, state = listState) {
-        items(stops, key = { it.id }) { stop ->
+        items(stations, key = { it.id }) { station ->
             ListItem(
-                modifier = Modifier.clickable(role = Role.Button) { onStopSelected(stop) },
-                headlineContent = { Text(stop.name) },
-                supportingContent = { Text("Stop #${stop.id}") },
+                modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
+                headlineContent = { Text(station.name) },
+                supportingContent = { Text("Stop #${station.id}") },
             )
         }
     }
 }
 
-internal data class Stop(val id: String, val name: String)
+internal data class Station(val id: String, val name: String)
 
-private val sampleStops = listOf(
-    Stop("1001", "Central Station"),
-    Stop("1002", "Market Square"),
-    Stop("1003", "City Hall"),
-    Stop("1004", "Riverside Park"),
-    Stop("1005", "Museum District"),
-    Stop("1006", "University"),
-    Stop("1007", "Botanic Gardens"),
-    Stop("1008", "West End"),
-    Stop("1009", "Old Town"),
-    Stop("1010", "Central Station"),
-    Stop("1011", "Harbour Road"),
-    Stop("1012", "Depot Junction"),
-)
+internal sealed interface StationSearchState {
+    data object Idle : StationSearchState
+    data object Loading : StationSearchState
+    data class Results(val query: String, val stations: List<Station>) : StationSearchState
+    data class Error(val message: String) : StationSearchState
+}

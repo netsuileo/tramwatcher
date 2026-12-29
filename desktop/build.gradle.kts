@@ -29,6 +29,12 @@ compose.resources {
 compose.desktop {
     application {
         mainClass = "org.compactpocketapps.tramwatcher.MainKt"
+        // The portal omits its intermediate; allow Java to fetch only the advertised issuer.
+        jvmArgs +=
+            listOf(
+                "-Dcom.sun.security.enableAIAcaIssuers=true",
+                "-Dcom.sun.security.allowedAIALocations=http://secure.globalsign.com/cacert/gsgccr46dvtlsca2025.crt",
+            )
 
         nativeDistributions {
             linux {
