@@ -21,36 +21,55 @@ internal suspend fun loadTimetable(
     routes: List<StationRoute>,
     now: Instant,
 ): Timetable {
-    val local = now.toLocalDateTime(cityTimeZone)
-    val until = now + 24.hours
-    val dates = if (local.hour < 4) {
-        arrayOf(local.date.minus(1, DateTimeUnit.DAY), local.date, local.date.plus(1, DateTimeUnit.DAY))
-    } else {
-        arrayOf(local.date, local.date.plus(1, DateTimeUnit.DAY))
-    }
+    val window = now..(now + 24.hours)
+    val dates = serviceDates(now)
     val departures = mutableListOf<Pair<Instant, Departure>>()
     var incomplete = false
+
     for (route in routes) {
-        val number = route.number
         val type = route.type
         if (type == null) {
             incomplete = true
             continue
         }
+
         for (date in dates) {
-            val schedule = try {
-                api.getStationSchedulesFull(stationId, number, date, type.code)
-            } catch (_: PortalApiException) {
-                null
-            } catch (_: IOException) {
-                null
-            }
-            val result = processSchedule(schedule, route.label, date, now, until)
+            val schedule = fetchSchedule(api, stationId, route.number, date, type)
+            val result = processSchedule(schedule, route.label, date, window)
             departures += result.departures
             if (result.incomplete) incomplete = true
         }
     }
-    return Timetable(departures.sortedBy { it.first }.map { it.second }.distinct(), incomplete)
+
+    // Sort by absolute time before removing duplicate display rows across service days.
+    val orderedDepartures = departures.sortedBy { (time, _) -> time }
+        .map { (_, departure) -> departure }
+        .distinct()
+    return Timetable(orderedDepartures, incomplete)
+}
+
+private fun serviceDates(now: Instant): List<LocalDate> {
+    val local = now.toLocalDateTime(cityTimeZone)
+    return buildList {
+        // Before 04:00, overnight departures may still belong to yesterday's service.
+        if (local.hour < 4) add(local.date.minus(1, DateTimeUnit.DAY))
+        add(local.date)
+        add(local.date.plus(1, DateTimeUnit.DAY))
+    }
+}
+
+private suspend fun fetchSchedule(
+    api: PortalApi,
+    stationId: Int,
+    routeNumber: String,
+    date: LocalDate,
+    type: Transport,
+): StationScheduleResponse? = try {
+    api.getStationSchedulesFull(stationId, routeNumber, date, type.code)
+} catch (_: PortalApiException) {
+    null
+} catch (_: IOException) {
+    null
 }
 
 private data class ProcessedSchedule(val departures: List<Pair<Instant, Departure>>, val incomplete: Boolean)
@@ -59,18 +78,16 @@ private fun processSchedule(
     schedule: StationScheduleResponse?,
     route: String,
     date: LocalDate,
-    now: Instant,
-    until: Instant,
+    window: ClosedRange<Instant>,
 ): ProcessedSchedule {
+    val points = schedule?.points ?: return ProcessedSchedule(emptyList(), incomplete = true)
     val departures = mutableListOf<Pair<Instant, Departure>>()
     var incomplete = false
-    val points = schedule?.points
-    if (points == null) return ProcessedSchedule(departures, incomplete = true)
     for (point in points) {
         val time = serviceTime(date, point.time)
         if (time == null) {
             incomplete = true
-        } else if (time in now..until) {
+        } else if (time in window) {
             val destination = point.subroute?.lastStation?.name?.trim()?.ifEmpty { null }
             departures += time to Departure(route, destination, time.cityTime())
         }
@@ -84,6 +101,8 @@ private val portalTime = Regex("""(?:(\d)\.)?(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:
 private fun serviceTime(date: LocalDate, value: String): Instant? {
     val match = portalTime.matchEntire(value.trim()) ?: return null
     val (days, hours, minutes, seconds) = match.destructured
-    return date.atStartOfDayIn(cityTimeZone) + (days.toIntOrNull() ?: 0).days +
-        hours.toInt().hours + minutes.toInt().minutes + (seconds.toIntOrNull() ?: 0).seconds
+    val startOfServiceDay = date.atStartOfDayIn(cityTimeZone)
+    val dayOffset = (days.toIntOrNull() ?: 0).days
+    val timeOfDay = hours.toInt().hours + minutes.toInt().minutes + (seconds.toIntOrNull() ?: 0).seconds
+    return startOfServiceDay + dayOffset + timeOfDay
 }

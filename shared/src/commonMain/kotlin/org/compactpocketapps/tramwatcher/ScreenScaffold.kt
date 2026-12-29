@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,6 +40,18 @@ internal fun StationSubtitle(station: Station) {
                 modifier = Modifier.rotate(rotation.toFloat()),
             )
         }
+    }
+}
+
+@Composable
+internal fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> Unit) {
+    val tint = LocalContentColor.current
+    IconToggleButton(checked = isFavorite, onCheckedChange = onFavoriteChange) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+            tint = tint,
+            contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+        )
     }
 }
 

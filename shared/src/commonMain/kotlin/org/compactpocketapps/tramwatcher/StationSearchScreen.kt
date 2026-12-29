@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
@@ -32,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
 
@@ -40,11 +42,11 @@ import kotlinx.coroutines.launch
 internal fun StationSearchScreen(
     searchText: TextFieldState,
     searchBarState: SearchBarState,
-    searchState: LoadState<StationCatalog>,
-    listState: LazyListState,
+    catalog: LoadState<StationCatalog>,
+    searchListState: LazyListState,
     favorites: Map<String, Station>,
     favoriteListState: LazyListState,
-    onSearch: () -> Unit,
+    onRetryCatalog: () -> Unit,
     onFavoriteChange: (Station, Boolean) -> Unit,
     onStationSelected: (Station) -> Unit,
 ) {
@@ -58,7 +60,7 @@ internal fun StationSearchScreen(
         SearchBarDefaults.InputField(
             textFieldState = searchText,
             searchBarState = searchBarState,
-            onSearch = { onSearch() },
+            onSearch = { onRetryCatalog() },
             placeholder = { Text("Search stops") },
             leadingIcon = {
                 if (expanded) {
@@ -81,26 +83,25 @@ internal fun StationSearchScreen(
 
     ScreenScaffold(topBar = { TopSearchBar(state = searchBarState, inputField = inputField) }) { modifier ->
         if (!expanded) {
-            FavoriteStations(favorites.values.toList(), favoriteListState, onStationSelected, modifier)
+            FavoriteStations(favorites.values, favoriteListState, onStationSelected, modifier)
         }
     }
 
     ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
-        when (searchState) {
+        when (catalog) {
             LoadState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             is LoadState.Error -> ListItem(
-                headlineContent = { Text(searchState.message, color = MaterialTheme.colorScheme.error) },
-                trailingContent = { TextButton(onClick = onSearch) { Text("Retry") } },
+                headlineContent = { Text(catalog.message, color = MaterialTheme.colorScheme.error) },
+                trailingContent = { TextButton(onClick = onRetryCatalog) { Text("Retry") } },
             )
 
-            is LoadState.Ready -> {
-                val query = searchText.text.toString().trim()
-                if (query.isNotEmpty()) {
-                    val matches = remember(searchState, query) { searchState.data.search(query) }
-                    StationList(matches, listState, onStationSelected) { station ->
-                        FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
-                    }
-                }
+            is LoadState.Ready -> SearchResults(
+                catalog = catalog.data,
+                query = searchText.text.toString().trim(),
+                listState = searchListState,
+                onStationSelected = onStationSelected,
+            ) { station ->
+                FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
             }
         }
     }
@@ -108,7 +109,7 @@ internal fun StationSearchScreen(
 
 @Composable
 private fun FavoriteStations(
-    stations: List<Station>,
+    stations: Collection<Station>,
     listState: LazyListState,
     onStationSelected: (Station) -> Unit,
     modifier: Modifier,
@@ -119,45 +120,47 @@ private fun FavoriteStations(
                 headlineContent = { Text("No favorites yet") },
                 supportingContent = { Text("Search for a stop and tap its star to add it here.") },
             )
-        } else {
-            val trams = stations.filter { it.isTramStop }
-            val buses = stations.filterNot { it.isTramStop }
-            LazyColumn(state = listState) {
-                if (trams.isNotEmpty()) {
-                    item(key = "tram-favorites-header") {
-                        SectionHeader("Trams", Icons.Filled.Tram)
-                    }
-                    items(trams, key = { "tram-favorite-${it.id}" }) { station ->
-                        StationListItem(station, onStationSelected)
-                    }
-                }
-                if (buses.isNotEmpty()) {
-                    item(key = "bus-favorites-header") {
-                        SectionHeader("Buses", Icons.Filled.DirectionsBus)
-                    }
-                    items(buses, key = { "bus-favorite-${it.id}" }) { station ->
-                        StationListItem(station, onStationSelected)
-                    }
-                }
-            }
+            return@Column
+        }
+
+        val (trams, buses) = stations.partition { it.isTramStop }
+        LazyColumn(state = listState) {
+            favoriteSection("Trams", Icons.Filled.Tram, trams, onStationSelected)
+            favoriteSection("Buses", Icons.Filled.DirectionsBus, buses, onStationSelected)
         }
     }
 }
 
-@Composable
-private fun StationList(
+private fun LazyListScope.favoriteSection(
+    title: String,
+    icon: ImageVector,
     stations: List<Station>,
+    onStationSelected: (Station) -> Unit,
+) {
+    if (stations.isEmpty()) return
+
+    item(key = title) { SectionHeader(title, icon) }
+    items(stations, key = { it.id }) { station -> StationListItem(station, onStationSelected) }
+}
+
+@Composable
+private fun SearchResults(
+    catalog: StationCatalog,
+    query: String,
     listState: LazyListState,
     onStationSelected: (Station) -> Unit,
-    trailingContent: (@Composable (Station) -> Unit)? = null,
+    favoriteButton: @Composable (Station) -> Unit,
 ) {
-    if (stations.isEmpty()) {
+    if (query.isEmpty()) return
+
+    val matches = remember(catalog, query) { catalog.search(query) }
+    if (matches.isEmpty()) {
         ListItem(headlineContent = { Text("No stops found.") })
         return
     }
     LazyColumn(state = listState) {
-        items(stations, key = { it.id }) { station ->
-            StationListItem(station, onStationSelected, trailingContent)
+        items(matches, key = { it.id }) { station ->
+            StationListItem(station, onStationSelected) { favoriteButton(station) }
         }
     }
 }
@@ -166,7 +169,7 @@ private fun StationList(
 private fun StationListItem(
     station: Station,
     onStationSelected: (Station) -> Unit,
-    trailingContent: (@Composable (Station) -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
@@ -179,6 +182,6 @@ private fun StationListItem(
         },
         headlineContent = { Text(station.name) },
         supportingContent = { StationSubtitle(station) },
-        trailingContent = trailingContent?.let { action -> { action(station) } },
+        trailingContent = trailingContent,
     )
 }

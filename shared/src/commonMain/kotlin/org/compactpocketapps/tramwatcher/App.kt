@@ -26,36 +26,26 @@ import kotlinx.io.IOException
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(dataDirectory: String, cacheDirectory: String) {
-    val searchText = rememberTextFieldState()
-    val searchBarState = rememberSearchBarState(
-        animationSpecForExpand = snap(),
-        animationSpecForCollapse = snap(),
-    )
     val store = remember { StationStore(dataDirectory, cacheDirectory) }
     val service = remember { TransitService(store) }
-    val scope = rememberCoroutineScope()
     DisposableEffect(service) { onDispose { service.close() } }
-    var catalog by remember { mutableStateOf<LoadState<StationCatalog>>(LoadState.Loading) }
-    var selectedStation by remember { mutableStateOf<Station?>(null) }
+
+    val scope = rememberCoroutineScope()
+    val favoriteListState = rememberLazyListState()
     var favorites by remember { mutableStateOf(emptyMap<String, Station>()) }
-    var saveFailed by remember { mutableStateOf(false) }
     var favoritesLoaded by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     LaunchedEffect(store) {
         favorites = store.readFavorites()
         favoritesLoaded = true
     }
-    LaunchedEffect(catalog, favoritesLoaded) {
-        if (favoritesLoaded && catalog == LoadState.Loading) catalog = service.loadCatalog()
-    }
-    val stationListState = rememberLazyListState()
-    val favoriteListState = rememberLazyListState()
 
-    LaunchedEffect(searchText.text.toString()) {
-        stationListState.requestScrollToItem(0)
-    }
-
-    val setFavorite: (Station, Boolean) -> Unit = { station, checked ->
-        val updated = if (checked) favorites + (station.id to station) else favorites - station.id
+    fun setFavorite(station: Station, checked: Boolean) {
+        val updated = if (checked) {
+            favorites + (station.id to station)
+        } else {
+            favorites - station.id
+        }
         favorites = updated
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
@@ -65,6 +55,23 @@ fun App(dataDirectory: String, cacheDirectory: String) {
             }
         }
     }
+
+    var catalog by remember { mutableStateOf<LoadState<StationCatalog>>(LoadState.Loading) }
+    LaunchedEffect(catalog, favoritesLoaded) {
+        if (favoritesLoaded && catalog == LoadState.Loading) catalog = service.loadCatalog()
+    }
+
+    val searchText = rememberTextFieldState()
+    val searchBarState = rememberSearchBarState(
+        animationSpecForExpand = snap(),
+        animationSpecForCollapse = snap(),
+    )
+    val searchListState = rememberLazyListState()
+    LaunchedEffect(searchText.text.toString()) {
+        searchListState.requestScrollToItem(0)
+    }
+
+    var selectedStation by remember { mutableStateOf<Station?>(null) }
     val goBack: () -> Unit = { selectedStation = null }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -85,12 +92,12 @@ fun App(dataDirectory: String, cacheDirectory: String) {
             StationSearchScreen(
                 searchText = searchText,
                 searchBarState = searchBarState,
-                searchState = catalog,
-                listState = stationListState,
+                catalog = catalog,
+                searchListState = searchListState,
                 favorites = favorites,
                 favoriteListState = favoriteListState,
-                onSearch = { if (catalog is LoadState.Error) catalog = LoadState.Loading },
-                onFavoriteChange = setFavorite,
+                onRetryCatalog = { if (catalog is LoadState.Error) catalog = LoadState.Loading },
+                onFavoriteChange = ::setFavorite,
                 onStationSelected = { selectedStation = it },
             )
         } else {

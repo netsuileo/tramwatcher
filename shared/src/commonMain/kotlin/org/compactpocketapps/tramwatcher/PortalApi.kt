@@ -38,9 +38,13 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
         return stations.map { Station(it.id.toString(), it.name, it.direction?.mod(360)) }
     }
 
-    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> = request("getStationRoutes.php", "a route list") { put("sid", stationId) }
+    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> = request("getStationRoutes.php", "a route list") {
+        put("sid", stationId)
+    }
 
-    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> = request("getStationForecasts.php", "a forecast list") { put("sid", stationId) }
+    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> = request("getStationForecasts.php", "a forecast list") {
+        put("sid", stationId)
+    }
 
     suspend fun getStationSchedulesFull(
         stationId: Int,

@@ -6,6 +6,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -13,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -71,26 +74,78 @@ class TransitServiceTest {
         assertEquals(
             listOf(
                 StationRoute(Transport.TRAM, "7"),
-                StationRoute(Transport.TROLLEYBUS, "5"),
-                StationRoute(null, "99"),
+                StationRoute(Transport.TROLLEYBUS, "35"),
+                StationRoute(Transport.BUS, "99"),
+                StationRoute(null, "100"),
             ),
             StationRoute.from(
                 listOf(
                     StationRouteResponse("7", 0),
                     StationRouteResponse("7", 4),
-                    StationRouteResponse("5", 2),
-                    StationRouteResponse("5", 2),
+                    StationRouteResponse("35", 2),
+                    StationRouteResponse("35", 2),
                     StationRouteResponse("99", 9),
+                    StationRouteResponse("100", 9),
                 ),
             ),
         )
     }
 
     @Test
+    fun mergesOvernightAndEarlyMorningDeparturesAfterMidnight() = runBlocking {
+        val api = portal { data ->
+            val times = when (val date = data.getValue("date").jsonPrimitive.content) {
+                "2026-12-29" -> listOf("23:59", "24:09", "24:15", "1.00:20:00")
+                "2026-12-30" -> listOf("00:12", "00:15", "06:00")
+                "2026-12-31" -> listOf("00:05", "00:10", "00:11")
+                else -> error("Unexpected service date: $date")
+            }
+            val points = times.joinToString { time -> """{"time":"$time"}""" }
+            """{"r":"ok","data":{"points":[$points]}}"""
+        }
+        val now = LocalDateTime(2026, 12, 30, 0, 10).toInstant(cityTimeZone)
+        val routes = listOf(StationRoute(Transport.TRAM, "7"))
+        try {
+            val timetable = loadTimetable(api, 15816, routes, now)
+
+            assertFalse(timetable.incomplete)
+            // Yesterday's 24:15 and today's 00:15 are the same trip. The last two are tomorrow.
+            assertEquals(
+                listOf("00:12", "00:15", "00:20", "06:00", "00:05", "00:10"),
+                timetable.departures.map { it.time },
+            )
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
+    fun includesYesterdayOnlyBeforeFourInTheMorning() = runBlocking {
+        val requestedDates = mutableSetOf<String>()
+        val api = portal { data ->
+            requestedDates += data.getValue("date").jsonPrimitive.content
+            """{"r":"ok","data":{"points":[]}}"""
+        }
+        val routes = listOf(StationRoute(Transport.BUS, "42"))
+        try {
+            val beforeCutoff = LocalDateTime(2026, 12, 30, 3, 59).toInstant(cityTimeZone)
+            loadTimetable(api, 701, routes, beforeCutoff)
+            assertEquals(setOf("2026-12-29", "2026-12-30", "2026-12-31"), requestedDates)
+
+            requestedDates.clear()
+            val atCutoff = LocalDateTime(2026, 12, 30, 4, 0).toInstant(cityTimeZone)
+            loadTimetable(api, 701, routes, atCutoff)
+            assertEquals(setOf("2026-12-30", "2026-12-31"), requestedDates)
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
     fun combinesServiceDaysAndKeepsAvailableRoutesWhenOneFails() = runBlocking {
         val api = portal { data ->
             when {
-                data.getValue("rtype").jsonPrimitive.content == "Тр" -> """{"r":"error"}"""
+                data.getValue("rtype").jsonPrimitive.content == "Т" -> """{"r":"error"}"""
                 data.getValue("date").jsonPrimitive.content == "2026-12-29" -> {
                     assertEquals("А", data.getValue("rtype").jsonPrimitive.content)
                     """{"r":"ok","data":{
@@ -103,14 +158,14 @@ class TransitServiceTest {
             }
         }
         try {
-            val routes = listOf(StationRoute(Transport.BUS, "7"), StationRoute(Transport.TRAM, "3"))
+            val routes = StationRoute.from(listOf(StationRouteResponse("42", 9), StationRouteResponse("39", 9)))
             val timetable = loadTimetable(api, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
             assertTrue(timetable.incomplete)
             assertEquals(
                 listOf(
-                    Departure("Bus 7", null, "00:05"),
-                    Departure("Bus 7", null, "00:15"),
-                    Departure("Bus 7", null, "00:40"),
+                    Departure("Bus 42", null, "00:05"),
+                    Departure("Bus 42", null, "00:15"),
+                    Departure("Bus 42", null, "00:40"),
                 ),
                 timetable.departures,
             )
