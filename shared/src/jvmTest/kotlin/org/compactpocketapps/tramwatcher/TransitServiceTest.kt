@@ -53,8 +53,8 @@ class TransitServiceTest {
             assertEquals(listOf("701", "702"), catalog.search(" ВОНС ").map { it.id })
             val station = catalog.search("701").single()
             assertEquals(209, station.direction)
-            assertEquals("Stop #701 · SW", station.subtitle)
-            assertEquals("Stop #702", catalog.search("702").single().subtitle)
+            assertEquals("#701 SW", station.subtitle)
+            assertEquals("#702", catalog.search("702").single().subtitle)
             assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog())
             assertEquals(1, requests)
             directory.resolve("catalog.json").writeText("invalid json")
@@ -64,6 +64,26 @@ class TransitServiceTest {
             service.close()
             directory.deleteRecursively()
         }
+    }
+
+    @Test
+    fun mapsPortalRoutesToDisplayRoutesAndDropsDuplicates() {
+        assertEquals(
+            listOf(
+                StationRoute(Transport.TRAM, "7"),
+                StationRoute(Transport.TROLLEYBUS, "5"),
+                StationRoute(null, "99"),
+            ),
+            StationRoute.from(
+                listOf(
+                    StationRouteResponse("7", 0),
+                    StationRouteResponse("7", 4),
+                    StationRouteResponse("5", 2),
+                    StationRouteResponse("5", 2),
+                    StationRouteResponse("99", 9),
+                ),
+            ),
+        )
     }
 
     @Test
@@ -83,7 +103,7 @@ class TransitServiceTest {
             }
         }
         try {
-            val routes = listOf(StationRouteResponse("7", 1), StationRouteResponse("3", 4))
+            val routes = listOf(StationRoute(Transport.BUS, "7"), StationRoute(Transport.TRAM, "3"))
             val timetable = loadTimetable(api, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
             assertTrue(timetable.incomplete)
             assertEquals(

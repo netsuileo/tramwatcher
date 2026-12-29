@@ -18,7 +18,7 @@ internal data class Timetable(val departures: List<Departure>, val incomplete: B
 internal suspend fun loadTimetable(
     api: PortalApi,
     stationId: Int,
-    routes: List<StationRouteResponse>,
+    routes: List<StationRoute>,
     now: Instant,
 ): Timetable {
     val local = now.toLocalDateTime(cityTimeZone)
@@ -30,13 +30,13 @@ internal suspend fun loadTimetable(
     }
     val departures = mutableListOf<Pair<Instant, Departure>>()
     var incomplete = false
-    val lines = routes.map { transport(it.routeTypeId) to it.number }.distinct()
-    for ((type, number) in lines) {
+    for (route in routes) {
+        val number = route.number
+        val type = route.type
         if (type == null) {
             incomplete = true
             continue
         }
-        val route = "${type.label} $number"
         for (date in dates) {
             val schedule = try {
                 api.getStationSchedulesFull(stationId, number, date, type.code)
@@ -45,7 +45,7 @@ internal suspend fun loadTimetable(
             } catch (_: IOException) {
                 null
             }
-            val result = processSchedule(schedule, route, date, now, until)
+            val result = processSchedule(schedule, route.label, date, now, until)
             departures += result.departures
             if (result.incomplete) incomplete = true
         }

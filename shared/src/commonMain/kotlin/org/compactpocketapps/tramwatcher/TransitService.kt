@@ -22,10 +22,10 @@ internal data class Station(val id: String, val name: String, val direction: Int
 
     @Transient
     val subtitle = if (direction == null) {
-        "Stop #$id"
+        "#$id"
     } else {
         val sector = (direction / 45.0).roundToInt().mod(compassPoints.size)
-        "Stop #$id · ${compassPoints[sector]}"
+        "#$id ${compassPoints[sector]}"
     }
 }
 
@@ -35,6 +35,14 @@ internal class StationCatalog(stations: List<Station>) {
     fun search(query: String): List<Station> {
         val text = query.trim()
         return stops.filter { it.name.contains(text, ignoreCase = true) || it.id.contains(text) }
+    }
+}
+
+internal data class StationRoute(val type: Transport?, val number: String) {
+    val label = "${type?.label ?: "Route"} $number"
+
+    companion object {
+        fun from(response: List<StationRouteResponse>): List<StationRoute> = response.map { StationRoute(transport(it.routeTypeId), it.number) }.distinct()
     }
 }
 
@@ -64,9 +72,12 @@ internal class TransitService(private val store: StationStore, private val api: 
         predictedDepartures(forecasts, Clock.System.now())
     }
 
-    suspend fun schedule(station: Station): LoadState<Timetable> = load {
+    suspend fun routes(station: Station): LoadState<List<StationRoute>> = load {
+        StationRoute.from(api.getStationRoutes(station.id.toInt()))
+    }
+
+    suspend fun schedule(station: Station, routes: List<StationRoute>): LoadState<Timetable> = load {
         val id = station.id.toInt()
-        val routes = api.getStationRoutes(id)
         loadTimetable(api, id, routes, Clock.System.now())
     }
 

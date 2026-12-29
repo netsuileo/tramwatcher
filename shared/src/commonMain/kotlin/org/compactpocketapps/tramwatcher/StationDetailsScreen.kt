@@ -39,18 +39,36 @@ internal fun StationDetailsScreen(
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    var routes by remember(station.id) { mutableStateOf<LoadState<List<StationRoute>>>(LoadState.Loading) }
     var predictions by remember(station.id) { mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading) }
     var schedule by remember(station.id) { mutableStateOf<LoadState<Timetable>>(LoadState.Loading) }
+    LaunchedEffect(station.id, routes) {
+        if (routes == LoadState.Loading) routes = service.routes(station)
+    }
     LaunchedEffect(station.id, predictions) {
         if (predictions == LoadState.Loading) predictions = service.predictions(station)
     }
-    LaunchedEffect(station.id, schedule) {
-        if (schedule == LoadState.Loading) schedule = service.schedule(station)
+    LaunchedEffect(station.id, routes, schedule) {
+        if (schedule == LoadState.Loading) {
+            when (val currentRoutes = routes) {
+                is LoadState.Ready -> schedule = service.schedule(station, currentRoutes.data)
+                is LoadState.Error -> schedule = LoadState.Error(currentRoutes.message)
+                LoadState.Loading -> Unit
+            }
+        }
     }
 
     ScreenScaffold(
         topBar = {
-            StationDetailsHeader(station, isFavorite, onFavoriteChange, onBack, predictions == LoadState.Loading) {
+            StationDetailsHeader(
+                station,
+                routes,
+                isFavorite,
+                onFavoriteChange,
+                onBack,
+                predictions == LoadState.Loading || routes == LoadState.Loading,
+            ) {
+                routes = LoadState.Loading
                 predictions = LoadState.Loading
                 schedule = LoadState.Loading
             }
@@ -105,6 +123,7 @@ private fun DepartureItem(departure: Departure) {
 @Composable
 private fun StationDetailsHeader(
     station: Station,
+    routes: LoadState<List<StationRoute>>,
     isFavorite: Boolean,
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -117,7 +136,15 @@ private fun StationDetailsHeader(
             Column {
                 Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    StationSubtitle(station)
+                    StationSubtitle(station, (routes as? LoadState.Ready)?.data.orEmpty())
+                    (routes as? LoadState.Error)?.let { error ->
+                        Text(
+                            error.message,
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         },
