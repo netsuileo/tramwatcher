@@ -5,6 +5,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -13,6 +14,8 @@ import kotlinx.io.readString
 import kotlinx.io.writeString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -23,18 +26,112 @@ private val favoritesLock = Mutex()
 @Serializable
 private data class CachedCatalog(val fetchedAt: Instant, val stations: List<Station>)
 
+@Serializable
+private data class CachedList<T>(val fetchedAt: Instant, val items: List<T>)
+
+// Startup cleanup needs only the timestamp, not the station or departure lists.
+@Serializable
+private data class CacheMetadata(val fetchedAt: Instant)
+
+private val metadataJson = Json { ignoreUnknownKeys = true }
+private val cacheLifetime = 24.hours
+
+private fun Instant.isFreshAt(now: Instant): Boolean = this <= now && now - this < cacheLifetime
+
 internal class StationStore(dataDirectory: String, cacheDirectory: String) {
     private val favoritesFile = Path(dataDirectory, "favorites.json")
     private val catalogFile = Path(cacheDirectory, "catalog.json")
+    private val routesDirectory = Path(cacheDirectory, "routes")
+    private val timetablesDirectory = Path(cacheDirectory, "timetables")
+    private val cleanupLock = Mutex()
+    private var cleanedBefore: LocalDate? = null
+
+    suspend fun removeExpiredCaches(now: Instant = Clock.System.now()) = withContext(Dispatchers.IO) {
+        val cutoff = now - cacheLifetime
+        deleteIfExpired(catalogFile, cutoff)
+        for (file in cacheFiles(routesDirectory)) {
+            if (file.name.removeSuffix(".json").toIntOrNull() != null) deleteIfExpired(file, cutoff)
+        }
+        for (file in cacheFiles(timetablesDirectory)) {
+            if (serviceDate(file) != null) deleteIfExpired(file, cutoff)
+        }
+    }
+
+    private fun cacheFiles(directory: Path): List<Path> = try {
+        SystemFileSystem.list(directory).filter { it.name.endsWith(".json") }
+    } catch (_: IOException) {
+        emptyList()
+    }
+
+    private fun deleteIfExpired(file: Path, cutoff: Instant) {
+        val metadata = read<CacheMetadata>(file, metadataJson) ?: return
+        if (metadata.fetchedAt > cutoff) return
+        try {
+            SystemFileSystem.delete(file, mustExist = false)
+        } catch (_: IOException) {
+            // Expired entries are still ignored on read if deletion fails.
+        }
+    }
 
     suspend fun readCatalog(now: Instant = Clock.System.now()): List<Station>? = withContext(Dispatchers.IO) {
         val cached = read<CachedCatalog>(catalogFile) ?: return@withContext null
-        val age = now - cached.fetchedAt
-        cached.stations.takeIf { it.isNotEmpty() && !age.isNegative() && age < 24.hours }
+        cached.stations.takeIf { it.isNotEmpty() && cached.fetchedAt.isFreshAt(now) }
     }
 
-    suspend fun saveCatalog(stations: List<Station>, fetchedAt: Instant = Clock.System.now()) = withContext(Dispatchers.IO) {
-        write(catalogFile, CachedCatalog(fetchedAt, stations))
+    suspend fun saveCatalog(stations: List<Station>, fetchedAt: Instant = Clock.System.now()) {
+        writeCache(catalogFile, CachedCatalog(fetchedAt, stations))
+    }
+
+    suspend fun readRoutes(stationId: Int, now: Instant = Clock.System.now()): List<StationRoute>? = readCachedList(Path(routesDirectory, "$stationId.json"), now)
+
+    suspend fun saveRoutes(stationId: Int, routes: List<StationRoute>, fetchedAt: Instant = Clock.System.now()) {
+        writeCache(Path(routesDirectory, "$stationId.json"), CachedList(fetchedAt, routes))
+    }
+
+    suspend fun readTimetable(key: ScheduleKey, now: Instant): List<ScheduledDeparture>? = readCachedList(timetableFile(key), now)
+
+    suspend fun saveTimetable(key: ScheduleKey, departures: List<ScheduledDeparture>, fetchedAt: Instant) {
+        writeCache(timetableFile(key), CachedList(fetchedAt, departures))
+    }
+
+    private fun timetableFile(key: ScheduleKey): Path {
+        // Portal route numbers may contain letters or path separators.
+        val number = Base64.UrlSafe.encode(key.route.number.encodeToByteArray())
+        return Path(timetablesDirectory, "${key.date}_${key.stationId}_${key.route.type}_$number.json")
+    }
+
+    suspend fun removeTimetablesBefore(firstServiceDate: LocalDate) = cleanupLock.withLock {
+        if (cleanedBefore == firstServiceDate) return@withLock
+        try {
+            withContext(Dispatchers.IO) { deleteOldTimetables(firstServiceDate) }
+            cleanedBefore = firstServiceDate
+        } catch (_: IOException) {
+            // A failed cleanup can be retried on the next visit.
+        }
+    }
+
+    private fun serviceDate(file: Path): LocalDate? = LocalDate.Formats.ISO.parseOrNull(file.name.substringBefore('_'))
+
+    private fun deleteOldTimetables(firstServiceDate: LocalDate) {
+        if (!SystemFileSystem.exists(timetablesDirectory)) return
+        for (file in SystemFileSystem.list(timetablesDirectory)) {
+            if (!file.name.endsWith(".json") && !file.name.endsWith(".tmp")) continue
+            val date = serviceDate(file) ?: continue
+            if (date < firstServiceDate) SystemFileSystem.delete(file, mustExist = false)
+        }
+    }
+
+    private suspend inline fun <reified T> readCachedList(file: Path, now: Instant): List<T>? = withContext(Dispatchers.IO) {
+        val cached = read<CachedList<T>>(file) ?: return@withContext null
+        cached.items.takeIf { cached.fetchedAt.isFreshAt(now) }
+    }
+
+    private suspend inline fun <reified T> writeCache(file: Path, data: T) = withContext(Dispatchers.IO) {
+        try {
+            write(file, data)
+        } catch (_: IOException) {
+            // A failed cache write must not hide a successful download.
+        }
     }
 
     suspend fun readFavorites(): Map<String, Station> = favoritesLock.withLock {
@@ -49,9 +146,9 @@ internal class StationStore(dataDirectory: String, cacheDirectory: String) {
         }
     }
 
-    private inline fun <reified T> read(file: Path): T? = try {
+    private inline fun <reified T> read(file: Path, json: Json = Json): T? = try {
         val text = SystemFileSystem.source(file).buffered().use { it.readString() }
-        Json.decodeFromString<T>(text)
+        json.decodeFromString<T>(text)
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {
@@ -61,7 +158,8 @@ internal class StationStore(dataDirectory: String, cacheDirectory: String) {
     private inline fun <reified T> write(file: Path, data: T) {
         val directory = requireNotNull(file.parent)
         SystemFileSystem.createDirectories(directory)
-        val temporary = Path(directory, "${file.name}.tmp")
+        // Two overlapping loads can finish writing the same cache entry.
+        val temporary = Path(directory, "${file.name}.${Random.nextLong()}.tmp")
         val text = Json.encodeToString(data)
         SystemFileSystem.sink(temporary).buffered().use { it.writeString(text) }
         try {

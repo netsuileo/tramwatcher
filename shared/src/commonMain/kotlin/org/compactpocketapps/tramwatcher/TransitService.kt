@@ -21,11 +21,12 @@ internal class TransitService(private val store: StationStore, private val api: 
     }
 
     suspend fun routes(station: Station): LoadState<List<StationRoute>> = load {
-        StationRoute.from(api.getStationRoutes(station.id.toInt()))
+        val stationId = station.id.toInt()
+        store.readRoutes(stationId) ?: downloadRoutes(stationId)
     }
 
     suspend fun schedule(station: Station, routes: List<StationRoute>): LoadState<Timetable> = load {
-        loadTimetable(api, station.id.toInt(), routes, Clock.System.now())
+        loadTimetable(api, store, station.id.toInt(), routes, Clock.System.now())
     }
 
     fun close() = api.close()
@@ -34,12 +35,14 @@ internal class TransitService(private val store: StationStore, private val api: 
         val stations = api.getStations("")
         if (stations.isEmpty()) throw PortalApiException("The portal returned an empty stop list.")
 
-        try {
-            store.saveCatalog(stations)
-        } catch (_: IOException) {
-            // A cache write failure should not prevent searching a successful download.
-        }
+        store.saveCatalog(stations)
         return stations
+    }
+
+    private suspend fun downloadRoutes(stationId: Int): List<StationRoute> {
+        val routes = StationRoute.from(api.getStationRoutes(stationId))
+        store.saveRoutes(stationId, routes)
+        return routes
     }
 
     private suspend fun <T> load(request: suspend () -> T): LoadState<T> = try {

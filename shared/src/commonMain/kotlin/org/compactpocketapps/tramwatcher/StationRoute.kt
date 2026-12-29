@@ -1,5 +1,8 @@
 package org.compactpocketapps.tramwatcher
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 internal enum class Transport(val label: String, val code: String) {
     TRAM("Tram", "Тр"),
     BUS("Bus", "А"),
@@ -28,8 +31,9 @@ internal enum class Transport(val label: String, val code: String) {
     }
 }
 
+@Serializable
 internal data class StationRoute(val type: Transport?, val number: String) {
-    val label = routeLabel(type, number)
+    val label: String get() = routeLabel(type, number)
 
     companion object {
         fun from(routes: List<StationRouteResponse>): List<StationRoute> = routes.map { route ->

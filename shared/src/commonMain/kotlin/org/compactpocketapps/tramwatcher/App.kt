@@ -36,6 +36,7 @@ fun App(dataDirectory: String, cacheDirectory: String) {
     var favoritesLoaded by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     LaunchedEffect(store) {
+        store.removeExpiredCaches()
         favorites = store.readFavorites()
         favoritesLoaded = true
     }
