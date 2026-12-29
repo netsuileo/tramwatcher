@@ -2,7 +2,7 @@
 
 A Compose Multiplatform app for finding tram stops on Android and Linux. Stop search uses the Yekaterinburg transport portal; arrival predictions and timetables still use sample data.
 
-To search, open the search bar, enter a stop name, then select **Search stops**. The app downloads the portal token on the first request and keeps it in memory until the app process exits.
+Tap the search bar and type a stop name. Results load after a 400 ms pause, or immediately when you press Enter or the keyboard’s Search action. Tap a star to toggle a favorite. Back closes search and returns to favorites. The app downloads the portal token on the first request and keeps it in memory until the app process exits.
 
 The portal currently omits a GlobalSign intermediate certificate. The desktop launcher allows Java to fetch that specific issuer, and Android bundles the checksum-verified intermediate for the portal hostname only. If the portal changes issuers, review both configurations rather than disabling TLS verification.
 

@@ -31,6 +31,7 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(libs.compose.material.icons.core)
+            implementation(libs.compose.material.icons.extended)
             implementation(libs.compose.navigation.event)
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.core)

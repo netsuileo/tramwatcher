@@ -13,6 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import kotlin.random.Random
 
 private const val TRAM_ROUTE_TYPE = "Тр"
@@ -38,15 +39,17 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
         return stations.map { Station(id = it.id.toString(), name = it.name) }
     }
 
-    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> = request("getStationRoutes.php", "a route list") {
-        put("sid", stationId)
-    }
+    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> =
+        request("getStationRoutes.php", "a route list") { put("sid", stationId) }
 
-    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> = request("getStationForecasts.php", "a forecast list") {
-        put("sid", stationId)
-    }
+    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> =
+        request("getStationForecasts.php", "a forecast list") { put("sid", stationId) }
 
-    suspend fun getStationSchedulesFull(stationId: Int, routeNumber: String, date: LocalDate): StationScheduleResponse = request("getStationSchedulesFull.php", "a timetable") {
+    suspend fun getStationSchedulesFull(
+        stationId: Int,
+        routeNumber: String,
+        date: LocalDate,
+    ): StationScheduleResponse = request("getStationSchedulesFull.php", "a timetable") {
         put("sid", stationId)
         put("rnum", routeNumber)
         put("rtype", TRAM_ROUTE_TYPE)
@@ -67,13 +70,10 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
             put("reg", YEKATERINBURG_REGION_ID)
             put("cd", command)
             put("w", PORTAL_W_VALUE)
-            put(
-                "data",
-                buildJsonObject {
-                    put("wuid", clientId)
-                    fields()
-                },
-            )
+            putJsonObject("data") {
+                put("wuid", clientId)
+                fields()
+            }
         }
         val response = httpClient.postCommand(command, envelope.toString())
         return parsePayload(response, expectedData)
@@ -138,11 +138,12 @@ internal data class ScheduleIntervalResponse(val startTime: String, val endTime:
 
 // The portal sends route numbers as either JSON integers or strings.
 private object RouteNumberSerializer : JsonTransformingSerializer<String>(String.serializer()) {
-    override fun transformDeserialize(element: JsonElement): JsonElement = if (element is JsonPrimitive && !element.isString && element.intOrNull != null) {
-        JsonPrimitive(element.content)
-    } else {
-        element
-    }
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && !element.isString && element.intOrNull != null) {
+            JsonPrimitive(element.content)
+        } else {
+            element
+        }
 }
 
 internal class PortalApiException(message: String) : Exception(message)

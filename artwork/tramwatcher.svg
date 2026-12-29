@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Tramwatcher — red-and-cream Tatra-inspired tram</title>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#302725" />
+  <!-- Export only this group on a transparent page for the Android adaptive foreground. -->
+  <g id="tram">
+    <g fill="none" stroke="#FFF0CF" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+      <path d="M191 52h130M221 52l-26 39 29 46m67-85 26 39-29 46" />
+      <path d="M205 424l-31 34m133-34 31 34m-143-17h122" />
+    </g>
+    <path d="M122 222c0-49 18-75 62-86c41-10 103-10 144 0c44 11 62 37 62 86v143c0 25-15 40-40 40H162c-25 0-40-15-40-40z" fill="#FFF0CF" />
+    <rect x="223" y="148" width="66" height="24" rx="6" fill="#302725" />
+    <path d="M176 185h74v96H146v-52c0-28 10-44 30-44zm160 0h-74v96h104v-52c0-28-10-44-30-44z" fill="#302725" />
+    <path d="M168 205h59m58 0h59" fill="none" stroke="#6F5E52" stroke-linecap="round" stroke-width="6" />
+    <path d="M122 301h268v64c0 25-15 40-40 40H162c-25 0-40-15-40-40z" fill="#AD302B" />
+    <circle cx="174" cy="344" r="17" fill="#FFF0CF" />
+    <circle cx="338" cy="344" r="17" fill="#FFF0CF" />
+    <rect x="230" y="370" width="52" height="8" rx="4" fill="#FFF0CF" />
+  </g>
+</svg>
