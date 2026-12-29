@@ -12,8 +12,6 @@ Choose the package for your device from [GitHub Releases](https://github.com/net
 | Debian / Ubuntu (amd64) | `.deb` | `sudo apt install ./tramwatcher*.deb` |
 | Arch Linux (x86_64) | `.pkg.tar.zst` | `sudo pacman -U ./tramwatcher-*.pkg.tar.zst` |
 
-Run the Linux command in a directory containing only the version you want to install. Launch **Tramwatcher** from the applications menu.
-
 ## Using Tramwatcher
 
 - Search by name or stop ID. Stops with the same name can serve different directions. Check the ID, compass direction, and arrow before choosing one.
