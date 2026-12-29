@@ -95,7 +95,7 @@ class PortalApiTest {
         }
         val api = PortalApi(PortalHttpClient(client, PortalTokenCache()))
         try {
-            assertEquals(listOf(Station("12345", "Площадь")), api.getStations(" Площадь "))
+            assertEquals(listOf(Station("12345", "Площадь", 90)), api.getStations(" Площадь "))
             assertEquals(
                 listOf(StationRouteResponse("7", 0), StationRouteResponse("7А", 4)),
                 api.getStationRoutes(12345),
@@ -104,7 +104,7 @@ class PortalApiTest {
                 listOf(StationForecastResponse(4, "7", 120, "Центр"), StationForecastResponse(1)),
                 api.getStationForecasts(12345),
             )
-            val schedule = api.getStationSchedulesFull(12345, "7", LocalDate(2026, 12, 29))
+            val schedule = api.getStationSchedulesFull(12345, "7", LocalDate(2026, 12, 29), "Тр")
             val destination = ScheduleSubrouteResponse(ScheduleDestinationResponse("Центр"))
             assertEquals(listOf(SchedulePointResponse("1.00:14:00", destination)), schedule.points)
             assertEquals(listOf(ScheduleIntervalResponse("23:00:00", "1.00:30:00", 10)), schedule.intervals)

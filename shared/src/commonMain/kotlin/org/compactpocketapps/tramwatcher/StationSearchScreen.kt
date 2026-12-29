@@ -2,6 +2,7 @@ package org.compactpocketapps.tramwatcher
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -10,20 +11,26 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tram
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -34,7 +41,7 @@ import kotlinx.coroutines.launch
 internal fun StationSearchScreen(
     searchText: TextFieldState,
     searchBarState: SearchBarState,
-    searchState: StationSearchState,
+    searchState: LoadState<StationCatalog>,
     listState: LazyListState,
     favorites: Map<String, Station>,
     favoriteListState: LazyListState,
@@ -81,18 +88,20 @@ internal fun StationSearchScreen(
 
     ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
         when (searchState) {
-            StationSearchState.Idle, StationSearchState.Waiting -> Unit
-            StationSearchState.Loading -> ListItem(headlineContent = { Text("Searching…") })
-            is StationSearchState.Error -> ListItem(
+            LoadState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            is LoadState.Error -> ListItem(
                 headlineContent = { Text(searchState.message, color = MaterialTheme.colorScheme.error) },
+                trailingContent = { TextButton(onClick = onSearch) { Text("Retry") } },
             )
 
-            is StationSearchState.Results -> StationList(
-                searchState.stations,
-                listState,
-                onStationSelected
-            ) { station ->
-                FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
+            is LoadState.Ready -> {
+                val query = searchText.text.toString().trim()
+                if (query.isNotEmpty()) {
+                    val matches = remember(searchState, query) { searchState.data.search(query) }
+                    StationList(matches, listState, onStationSelected) { station ->
+                        FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
+                    }
+                }
             }
         }
     }
@@ -106,9 +115,12 @@ private fun FavoriteStations(
     modifier: Modifier,
 ) {
     Column(modifier) {
-        ListItem(headlineContent = { Text("Favorite stops") })
+        SectionHeader("Favorite stops", Icons.Filled.Star)
         if (stations.isEmpty()) {
-            ListItem(headlineContent = { Text("No favorites yet. Tap the star next to a search result to add it.") })
+            ListItem(
+                headlineContent = { Text("No favorites yet") },
+                supportingContent = { Text("Search for a stop and tap its star to add it here.") },
+            )
         } else {
             StationList(stations, listState, onStationSelected)
         }
@@ -130,20 +142,17 @@ private fun StationList(
         items(stations, key = { it.id }) { station ->
             ListItem(
                 modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
+                leadingContent = {
+                    if (station.isTramStop) {
+                        Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
+                    } else {
+                        Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
+                    }
+                },
                 headlineContent = { Text(station.name) },
-                supportingContent = { Text("Stop #${station.id}") },
+                supportingContent = { StationSubtitle(station) },
                 trailingContent = trailingContent?.let { action -> { action(station) } },
             )
         }
     }
-}
-
-internal data class Station(val id: String, val name: String)
-
-internal sealed interface StationSearchState {
-    data object Idle : StationSearchState
-    data object Waiting : StationSearchState
-    data object Loading : StationSearchState
-    data class Results(val stations: List<Station>) : StationSearchState
-    data class Error(val message: String) : StationSearchState
 }

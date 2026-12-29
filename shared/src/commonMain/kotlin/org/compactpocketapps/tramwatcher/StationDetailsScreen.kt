@@ -1,41 +1,91 @@
 package org.compactpocketapps.tramwatcher
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-
 import androidx.compose.ui.text.style.TextOverflow
-
 
 @Composable
 internal fun StationDetailsScreen(
+    service: TransitService,
     station: Station,
     isFavorite: Boolean,
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    var predictions by remember(station.id) { mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading) }
+    var schedule by remember(station.id) { mutableStateOf<LoadState<Timetable>>(LoadState.Loading) }
+    LaunchedEffect(station.id, predictions) {
+        if (predictions == LoadState.Loading) predictions = service.predictions(station)
+    }
+    LaunchedEffect(station.id, schedule) {
+        if (schedule == LoadState.Loading) schedule = service.schedule(station)
+    }
+
     ScreenScaffold(
-        topBar = { StationDetailsHeader(station, isFavorite, onFavoriteChange, onBack) },
+        topBar = {
+            StationDetailsHeader(station, isFavorite, onFavoriteChange, onBack, predictions == LoadState.Loading) {
+                predictions = LoadState.Loading
+                schedule = LoadState.Loading
+            }
+        },
     ) { contentModifier ->
         Column(contentModifier.verticalScroll(rememberScrollState())) {
-            TramList(header = "Live predictions", departures = samplePredictions)
-            TramList(header = "Scheduled departures", departures = sampleSchedule)
+            SectionHeader("Live predictions", Icons.Filled.Sensors)
+            DepartureSection(predictions) { departures ->
+                if (departures.isEmpty()) {
+                    ListItem(headlineContent = { Text("No live predictions available right now.") })
+                }
+                DepartureList(departures)
+            }
+            SectionHeader("Scheduled departures · Next hour", Icons.Filled.Schedule)
+            DepartureSection(schedule) { timetable ->
+                DepartureList(timetable.departures)
+                if (timetable.incomplete) {
+                    ListItem(headlineContent = { Text("Some timetable data is unavailable.") })
+                } else if (timetable.departures.isEmpty()) {
+                    ListItem(headlineContent = { Text("No scheduled departures in the next hour.") })
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun <T> DepartureSection(state: LoadState<T>, content: @Composable (T) -> Unit) {
+    when (state) {
+        LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        is LoadState.Error -> ListItem(
+            headlineContent = { Text(state.message, color = MaterialTheme.colorScheme.error) },
+        )
+
+        is LoadState.Ready -> content(state.data)
     }
 }
 
@@ -46,18 +96,17 @@ private fun StationDetailsHeader(
     isFavorite: Boolean,
     onFavoriteChange: (Boolean) -> Unit,
     onBack: () -> Unit,
+    loading: Boolean,
+    onRefresh: () -> Unit,
 ) {
     TopAppBar(
-        colors = tramwatcherTopAppBarColors(),
+        colors = tramwatcherTopAppBarColors(station.isTramStop),
         title = {
             Column {
                 Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "Stop #${station.id} · Sample data, not live",
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ProvideTextStyle(MaterialTheme.typography.bodySmall) {
+                    StationSubtitle(station, suffix = " · Yekaterinburg time")
+                }
             }
         },
         navigationIcon = {
@@ -66,6 +115,9 @@ private fun StationDetailsHeader(
             }
         },
         actions = {
+            IconButton(onClick = onRefresh, enabled = !loading) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Refresh departures")
+            }
             FavoriteButton(isFavorite, onFavoriteChange)
         },
     )
@@ -84,30 +136,12 @@ internal fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> 
 }
 
 @Composable
-private fun TramList(header: String, departures: List<SampleDeparture>) {
-    ListItem(headlineContent = { Text(header) })
+private fun DepartureList(departures: List<Departure>) {
     for (departure in departures) {
         ListItem(
-            headlineContent = { Text("Tram ${departure.route}") },
-            supportingContent = { Text(departure.destination) },
+            headlineContent = { Text(departure.route) },
+            supportingContent = departure.destination?.let { destination -> { Text(destination) } },
             trailingContent = { Text(departure.time) },
         )
     }
 }
-
-private data class SampleDeparture(val route: String, val destination: String, val time: String)
-
-private val samplePredictions = listOf(
-    SampleDeparture("3", "North Loop", "In 3 min"),
-    SampleDeparture("7", "South Terminal", "In 8 min"),
-    SampleDeparture("12", "Hilltop", "In 12 min"),
-)
-
-private val sampleSchedule = listOf(
-    SampleDeparture("3", "North Loop", "14:04"),
-    SampleDeparture("7", "South Terminal", "14:10"),
-    SampleDeparture("12", "Hilltop", "14:15"),
-    SampleDeparture("3", "North Loop", "14:24"),
-    SampleDeparture("7", "South Terminal", "14:30"),
-    SampleDeparture("12", "Hilltop", "14:35"),
-)

@@ -2,12 +2,14 @@ package org.compactpocketapps.tramwatcher
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LiveryRed = Color(0xFFAD302B)
+private val BusGreen = Color(0xFF21663C)
 private val LiveryCream = Color(0xFFFFF0CF)
 private val Charcoal = Color(0xFF302725)
 private val WarmSand = Color(0xFFF1E4D2)
@@ -44,10 +46,13 @@ internal fun TramwatcherTheme(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun tramwatcherTopAppBarColors() = TopAppBarDefaults.topAppBarColors(
-    containerColor = MaterialTheme.colorScheme.primary,
-    scrolledContainerColor = MaterialTheme.colorScheme.primary,
-    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-)
+internal fun tramwatcherTopAppBarColors(isTramStop: Boolean): TopAppBarColors {
+    val background = if (isTramStop) LiveryRed else BusGreen
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = background,
+        scrolledContainerColor = background,
+        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+    )
+}
