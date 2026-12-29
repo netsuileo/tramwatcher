@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tram
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,7 +114,6 @@ private fun FavoriteStations(
     modifier: Modifier,
 ) {
     Column(modifier) {
-        SectionHeader("Favorite stops", Icons.Filled.Star)
         if (stations.isEmpty()) {
             ListItem(
                 headlineContent = { Text("No favorites yet") },

@@ -29,6 +29,8 @@ internal data class Station(val id: String, val name: String, val direction: Int
     }
 }
 
+internal fun roundedCompassDegrees(degrees: Int): Int = (degrees / 45.0).roundToInt().mod(8) * 45
+
 internal class StationCatalog(stations: List<Station>) {
     private val stops = stations.distinctBy { it.id }
 
@@ -116,10 +118,15 @@ internal fun transport(type: Int): Transport? = when (type) {
     else -> null
 }
 
+internal fun routeNumbers(routes: List<StationRoute>): List<String> = routes.map { it.number }.distinct().sortedBy { it.lowercase() }
+
+private fun remainingTime(seconds: Int): String = if (seconds < 60) "<1 min" else "${(seconds / 60.0).roundToInt()} min"
+
 internal fun predictedDepartures(forecasts: List<StationForecastResponse>, receivedAt: Instant): List<Departure> = forecasts.sortedBy { it.arrivalTimeInSec }.mapNotNull { forecast ->
     val delay = forecast.arrivalTimeInSec ?: return@mapNotNull null
     if (delay < 0) return@mapNotNull null
     val type = transport(forecast.routeTypeId)?.label ?: "Route"
     val route = forecast.routeNumber?.let { "$type $it" } ?: type
-    Departure(route, forecast.whereGo, (receivedAt + delay.seconds).cityTime())
+    val clock = (receivedAt + delay.seconds).cityTime()
+    Departure(route, forecast.whereGo, "${remainingTime(delay)} · $clock")
 }

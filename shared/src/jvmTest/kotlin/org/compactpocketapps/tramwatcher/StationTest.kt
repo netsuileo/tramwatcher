@@ -15,6 +15,30 @@ class StationTest {
     }
 
     @Test
+    fun roundsArrowRotationTo45DegreeSectors() {
+        assertEquals(0, roundedCompassDegrees(22))
+        assertEquals(45, roundedCompassDegrees(23))
+        assertEquals(315, roundedCompassDegrees(337))
+        assertEquals(0, roundedCompassDegrees(338))
+        assertEquals(225, roundedCompassDegrees(209))
+    }
+
+    @Test
+    fun sortsRouteNumbersAlphabetically() {
+        assertEquals(
+            listOf("1", "16", "74"),
+            routeNumbers(
+                listOf(
+                    StationRoute(Transport.BUS, "74"),
+                    StationRoute(Transport.TRAM, "16"),
+                    StationRoute(Transport.BUS, "1"),
+                    StationRoute(Transport.TRAM, "16"),
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun usesPortalTramIconThreshold() {
         assertFalse(Station("9999", "Central").isTramStop)
         assertTrue(Station("10000", "Central").isTramStop)

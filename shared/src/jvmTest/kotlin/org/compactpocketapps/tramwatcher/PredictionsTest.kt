@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 class PredictionsTest {
     @Test
-    fun showsUpcomingArrivalsAcrossMidnightInCityTime() {
+    fun showsRemainingMinutesForLivePredictions() {
         val forecasts = listOf(
             StationForecastResponse(4, "7", 120, "Центр"),
             StationForecastResponse(1, "42А", 0),
@@ -18,9 +18,9 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Bus 42А", null, "23:59"),
-                Departure("Tram 7", "Центр", "00:01"),
-                Departure("Trolleybus 5", null, "00:01"),
+                Departure("Bus 42А", null, "<1 min · 23:59"),
+                Departure("Tram 7", "Центр", "2 min · 00:01"),
+                Departure("Trolleybus 5", null, "2 min · 00:01"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )

@@ -6,11 +6,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Tram
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +77,18 @@ internal fun StationDetailsScreen(
         },
     ) { contentModifier ->
         LazyColumn(contentModifier) {
+            when (val state = routes) {
+                LoadState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                is LoadState.Error -> item { ErrorItem(state.message) }
+                is LoadState.Ready -> {
+                    if (state.data.isNotEmpty()) {
+                        item {
+                            val icon = if (station.isTramStop) Icons.Filled.Tram else Icons.Filled.DirectionsBus
+                            SectionHeader(routeNumbers(state.data).joinToString(", "), icon)
+                        }
+                    }
+                }
+            }
             item { SectionHeader("Live predictions", Icons.Filled.Sensors) }
             when (val state = predictions) {
                 LoadState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -115,7 +129,7 @@ private fun DepartureItem(departure: Departure) {
     ListItem(
         headlineContent = { Text(departure.route) },
         supportingContent = departure.destination?.let { destination -> { Text(destination) } },
-        trailingContent = { Text(departure.time) },
+        trailingContent = { Text(departure.time, style = MaterialTheme.typography.bodyLarge) },
     )
 }
 
@@ -136,15 +150,7 @@ private fun StationDetailsHeader(
             Column {
                 Text(station.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
-                    StationSubtitle(station, (routes as? LoadState.Ready)?.data.orEmpty())
-                    (routes as? LoadState.Error)?.let { error ->
-                        Text(
-                            error.message,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    StationSubtitle(station)
                 }
             }
         },
