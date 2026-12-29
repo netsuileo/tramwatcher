@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <domain-config>
-        <domain>xn--80axnakf7a.xn--80acgfbsl1azdqr.xn--p1ai</domain>
+        <domain includeSubdomains="false">xn--80axnakf7a.xn--80acgfbsl1azdqr.xn--p1ai</domain>
         <trust-anchors>
             <certificates src="system" />
             <!-- The portal omits its GlobalSign intermediate from the TLS chain. -->
