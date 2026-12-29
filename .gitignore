@@ -20,6 +20,7 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+/install-release.sh
 
 # OS metadata
 .DS_Store
