@@ -1,6 +1,12 @@
-# <img src="artwork/tramwatcher.svg" alt="" width="40" align="center"> Tramwatcher
+<p align="center">
+  <img src="artwork/tramwatcher.svg" alt="" width="96">
+</p>
 
-Tramwatcher shows live predictions and scheduled departures for trams, buses, and trolleybuses in Yekaterinburg. It runs on Android and Linux and is built with Kotlin and Compose Multiplatform.
+<h1 align="center">Tramwatcher</h1>
+
+<p align="center">
+  Tramwatcher shows live predictions and scheduled departures for trams, buses, and trolleybuses in Yekaterinburg. It runs on Android and Linux and is built with Kotlin and Compose Multiplatform.
+</p>
 
 ## Install
 
