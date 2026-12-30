@@ -160,7 +160,18 @@ private fun SearchResults(
     }
     LazyColumn(state = listState) {
         items(matches, key = { it.id }) { station ->
-            StationListItem(station, onStationSelected) { favoriteButton(station) }
+            StationListItem(
+                station,
+                onStationSelected,
+                leadingContent = {
+                    if (station.isTramStop) {
+                        Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
+                    } else {
+                        Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
+                    }
+                },
+                trailingContent = { favoriteButton(station) },
+            )
         }
     }
 }
@@ -169,17 +180,12 @@ private fun SearchResults(
 private fun StationListItem(
     station: Station,
     onStationSelected: (Station) -> Unit,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
-        leadingContent = {
-            if (station.isTramStop) {
-                Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
-            } else {
-                Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
-            }
-        },
+        leadingContent = leadingContent,
         headlineContent = { Text(station.name) },
         supportingContent = { StationSubtitle(station) },
         trailingContent = trailingContent,
