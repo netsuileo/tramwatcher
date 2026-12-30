@@ -1,4 +1,5 @@
 ## Planned improvements
+- [ ] Add "Tomorrow" word to schedule if provided time is for tomorrow
 - [ ] Add interval schedules (some buses provide only them)
 - [ ] Separate predictions, schedules and intervals into three separate tabs
 - [ ] Add application tabs "Favorite stops" and "Nearby stops"
