@@ -30,64 +30,6 @@ Choose the package for your device from [GitHub Releases](https://github.com/net
 | --- | --- | --- |
 | ![Favorite stops grouped by transport](screenshots/favorites.jpg) | ![Tram departures at Оперный театр](screenshots/tram.jpg) | ![Bus departures at Академика Вонсовского](screenshots/bus.jpg) |
 
-## Build from source
-
-Use JDK 27 and the included Gradle wrapper. For Android, install Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` or specify `sdk.dir` in `local.properties`.
-
-```sh
-./gradlew :desktop:run
-./gradlew :android:assembleDebug
-./gradlew spotlessCheck :shared:jvmTest
-```
-
-Run `./gradlew spotlessApply` to apply the project's Kotlin formatting rules.
-
-### Android release signing
-
-Gradle looks for `tramwatcher-release.jks` in the repository root and the alias `tramwatcher`. Set `TRAMWATCHER_KEYSTORE` or `TRAMWATCHER_KEY_ALIAS` to override those defaults. If the private key has a different password, also set `TRAMWATCHER_KEY_PASSWORD`.
-
-For a local signed build, run this in Bash. The password stays out of shell history and is scoped to the subshell.
-
-```bash
-(
-    read -rs -p 'Keystore password: ' TRAMWATCHER_STORE_PASSWORD
-    echo
-    export TRAMWATCHER_STORE_PASSWORD
-    ./gradlew --no-daemon :android:assembleRelease
-)
-```
-
-The signed APK is `android/build/outputs/apk/release/android-release.apk`. Without `TRAMWATCHER_STORE_PASSWORD`, Gradle builds an unsigned release instead. Keep a secure backup of the release key and passwords; updates must use the same signing identity.
-
-Android cannot install a production-signed update over a debug-signed build of the same app. Uninstalling the old build removes its local favorites and cache.
-
-### Linux packages
-
-The desktop release tasks use ProGuard to remove unused code. Use a JDK 27 distribution that includes `jmods/`, such as Amazon Corretto 27. To build the standalone JAR on Linux, run:
-
-```sh
-./gradlew :desktop:packageReleaseUberJarForCurrentOS
-```
-
-The JAR is written to `desktop/build/compose/jars/` and includes native libraries for the build machine's platform, but no Java runtime.
-
-On Debian or Ubuntu, install `fakeroot` and `dpkg-dev`, then run:
-
-```sh
-./gradlew :desktop:packageReleaseDeb
-```
-
-The Debian package is written to `desktop/build/compose/binaries/main-release/deb/`.
-
-On Arch Linux, install `base-devel` and run the following as a regular user:
-
-```sh
-./gradlew :desktop:createReleaseDistributable
-(cd desktop/arch && makepkg --clean)
-```
-
-The Arch package is written to `desktop/arch/`. Its `PKGBUILD` uses the locally built Compose application image.
-
 ## Data source and license
 
 Transit data comes from the [Yekaterinburg transport portal](https://маршрут.екатеринбург.рф/). The desktop app permits fetching the portal's missing intermediate certificate from its issuer. Android bundles the intermediate for the portal hostname. Both platforms retain TLS verification.
