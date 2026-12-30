@@ -25,7 +25,8 @@ jobs:
 
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          # Compose's ProGuard task reads JDK classes from jmods, which Temurin 27 ships separately.
+          distribution: corretto
           java-version: '27'
 
       - name: Install packaging tools
@@ -34,8 +35,11 @@ jobs:
           sudo apt-get install -y fakeroot dpkg-dev
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
 
-      - name: Run checks and build Linux application and Debian package
-        run: ./gradlew spotlessCheck :shared:jvmTest :desktop:createDistributable :desktop:packageDeb
+      - name: Run checks and build Linux release artifacts
+        run: |
+          ./gradlew spotlessCheck :shared:jvmTest \
+            :desktop:createReleaseDistributable :desktop:packageReleaseDeb \
+            :desktop:packageReleaseUberJarForCurrentOS
 
       - name: Build Arch Linux package
         run: |
@@ -74,5 +78,6 @@ jobs:
         run: |
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             "tramwatcher-${GITHUB_REF_NAME#v}.apk" \
-            desktop/build/compose/binaries/main/deb/*.deb \
+            desktop/build/compose/jars/*-release.jar \
+            desktop/build/compose/binaries/main-release/deb/*.deb \
             desktop/arch/*.pkg.tar.zst

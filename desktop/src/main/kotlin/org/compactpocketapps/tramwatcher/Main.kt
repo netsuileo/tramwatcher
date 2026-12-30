@@ -14,16 +14,25 @@ private fun appDirectory(variable: String, fallback: String): String {
     return File(base, "tramwatcher").absolutePath
 }
 
-fun main() = application {
-    Window(
-        state = rememberWindowState(width = AppContentMaxWidth),
-        onCloseRequest = ::exitApplication,
-        title = "Tramwatcher",
-        icon = painterResource(Res.drawable.tramwatcher),
-    ) {
-        App(
-            dataDirectory = appDirectory("XDG_DATA_HOME", ".local/share"),
-            cacheDirectory = appDirectory("XDG_CACHE_HOME", ".cache"),
-        )
+fun main() {
+    // The portal omits its intermediate. Allow only its issuer URL, including when launched with java -jar.
+    System.setProperty("com.sun.security.enableAIAcaIssuers", "true")
+    System.setProperty(
+        "com.sun.security.allowedAIALocations",
+        "http://secure.globalsign.com/cacert/gsgccr46dvtlsca2025.crt",
+    )
+
+    application {
+        Window(
+            state = rememberWindowState(width = AppContentMaxWidth),
+            onCloseRequest = ::exitApplication,
+            title = "Tramwatcher",
+            icon = painterResource(Res.drawable.tramwatcher),
+        ) {
+            App(
+                dataDirectory = appDirectory("XDG_DATA_HOME", ".local/share"),
+                cacheDirectory = appDirectory("XDG_CACHE_HOME", ".cache"),
+            )
+        }
     }
 }

@@ -1,16 +1,18 @@
 # Tramwatcher
 
+![Application Icon](artwork/tramwatcher.svg)
 Tramwatcher shows live predictions and scheduled departures for trams, buses, and trolleybuses in Yekaterinburg. It runs on Android and Linux and is built with Kotlin and Compose Multiplatform.
 
 ## Install
 
-Choose the package for your device from [GitHub Releases](https://github.com/netsuileo/tramwatcher/releases). The Linux packages include a Java runtime.
+Choose the package for your device from [GitHub Releases](https://github.com/netsuileo/tramwatcher/releases). The Debian and Arch packages include a Java runtime. The standalone Linux JAR requires Java 27 or newer with desktop support.
 
 | Platform | Download | Installation |
 | --- | --- | --- |
 | Android 7.0 or newer | `.apk` | Open the APK and allow installation from your browser or file manager if prompted. |
 | Debian / Ubuntu (amd64) | `.deb` | `sudo apt install ./tramwatcher*.deb` |
 | Arch Linux (x86_64) | `.pkg.tar.zst` | `sudo pacman -U ./tramwatcher-*.pkg.tar.zst` |
+| Linux (x86_64) with Java 27+ | `.jar` | `java -jar tramwatcher-linux-x64-*-release.jar` |
 
 ## Using Tramwatcher
 
@@ -58,26 +60,33 @@ Android cannot install a production-signed update over a debug-signed build of t
 
 ### Linux packages
 
+The desktop release tasks use ProGuard to remove unused code. Use a JDK 27 distribution that includes `jmods/`, such as Amazon Corretto 27. To build the standalone JAR on Linux, run:
+
+```sh
+./gradlew :desktop:packageReleaseUberJarForCurrentOS
+```
+
+The JAR is written to `desktop/build/compose/jars/` and includes native libraries for the build machine's platform, but no Java runtime.
+
 On Debian or Ubuntu, install `fakeroot` and `dpkg-dev`, then run:
 
 ```sh
-./gradlew :desktop:packageDeb
+./gradlew :desktop:packageReleaseDeb
 ```
 
-The Debian package is written to `desktop/build/compose/binaries/main/deb/`.
+The Debian package is written to `desktop/build/compose/binaries/main-release/deb/`.
 
 On Arch Linux, install `base-devel` and run the following as a regular user:
 
 ```sh
-./gradlew :desktop:createDistributable
+./gradlew :desktop:createReleaseDistributable
 (cd desktop/arch && makepkg --clean)
 ```
 
 The Arch package is written to `desktop/arch/`. Its `PKGBUILD` uses the locally built Compose application image.
 
-
 ## Data source and license
 
-Transit data comes from the [Yekaterinburg transport portal](https://маршрут.екатеринбург.рф/). The desktop launcher permits fetching the portal's missing intermediate certificate from its issuer. Android bundles the intermediate for the portal hostname. Both platforms retain TLS verification.
+Transit data comes from the [Yekaterinburg transport portal](https://маршрут.екатеринбург.рф/). The desktop app permits fetching the portal's missing intermediate certificate from its issuer. Android bundles the intermediate for the portal hostname. Both platforms retain TLS verification.
 
 Tramwatcher's source code is available under the [MIT License](LICENSE).

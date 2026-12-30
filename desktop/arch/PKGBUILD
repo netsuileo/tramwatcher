@@ -11,7 +11,7 @@ options=('!strip' '!debug')
 
 package() {
     install -d "$pkgdir/opt" "$pkgdir/usr/bin"
-    cp -a "$startdir/../build/compose/binaries/main/app/tramwatcher" "$pkgdir/opt/"
+    cp -a "$startdir/../build/compose/binaries/main-release/app/tramwatcher" "$pkgdir/opt/"
     ln -s /opt/tramwatcher/bin/tramwatcher "$pkgdir/usr/bin/tramwatcher"
     install -Dm644 "$startdir/tramwatcher.desktop" "$pkgdir/usr/share/applications/tramwatcher.desktop"
     install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/tramwatcher/LICENSE"

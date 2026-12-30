@@ -30,12 +30,12 @@ compose.resources {
 compose.desktop {
     application {
         mainClass = "org.compactpocketapps.tramwatcher.MainKt"
-        // The portal omits its intermediate; allow Java to fetch only the advertised issuer.
-        jvmArgs +=
-            listOf(
-                "-Dcom.sun.security.enableAIAcaIssuers=true",
-                "-Dcom.sun.security.allowedAIALocations=http://secure.globalsign.com/cacert/gsgccr46dvtlsca2025.crt",
-            )
+
+        buildTypes.release.proguard {
+            // Compose's default ProGuard version cannot read Java 27 bytecode.
+            version.set("7.10.0")
+            configurationFiles.from(project.file("proguard-rules.pro"))
+        }
 
         nativeDistributions {
             targetFormats(TargetFormat.Deb)
