@@ -21,8 +21,6 @@ Choose the package for your device from [GitHub Releases](https://github.com/net
 - **Live predictions** show the minutes remaining and the expected time in Yekaterinburg. Tap refresh to get a new estimate. The minutes do not count down automatically.
 - **Scheduled departures** covers the next 24 hours, including overnight services. Only explicit departure times are shown, not service intervals.
 
-The app downloads the stop catalog once and searches it locally. It caches the catalog, routes, and complete daily timetables on disk for 24 hours. Refresh reuses valid entries and retries missing or incomplete timetables. Live predictions always require a connection. Favorites are stored separately and do not expire.
-
 | Favorites | Tram departures | Bus departures |
 | --- | --- | --- |
 | ![Favorite stops grouped by transport](screenshots/favorites.jpg) | ![Tram departures at Оперный театр](screenshots/tram.jpg) | ![Bus departures at Академика Вонсовского](screenshots/bus.jpg) |
