@@ -15,7 +15,7 @@ class StationTest {
     }
 
     @Test
-    fun roundsArrowRotationTo45DegreeSectors() {
+    fun roundsCompassBearingTo45DegreeSectors() {
         assertEquals(0, roundedCompassDegrees(22))
         assertEquals(45, roundedCompassDegrees(23))
         assertEquals(315, roundedCompassDegrees(337))
