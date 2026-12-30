@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.service
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -14,6 +14,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.compactpocketapps.tramwatcher.api.PortalApi
+import org.compactpocketapps.tramwatcher.api.PortalHttpClient
+import org.compactpocketapps.tramwatcher.api.PortalTokenCache
+import org.compactpocketapps.tramwatcher.api.StationRouteResponse
+import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.StationCatalog
+import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Timetable
+import org.compactpocketapps.tramwatcher.model.Transport
+import org.compactpocketapps.tramwatcher.storage.StationStore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
@@ -47,6 +58,28 @@ class TransitServiceTest {
             }
         }
         return PortalApi(PortalHttpClient(client, PortalTokenCache()))
+    }
+
+    @Test
+    fun mapsPortalRoutesToDisplayRoutesAndDropsDuplicates() {
+        val routes = listOf(
+            StationRouteResponse("7", 0),
+            StationRouteResponse("7", 4),
+            StationRouteResponse("35", 2),
+            StationRouteResponse("35", 2),
+            StationRouteResponse("99", 9),
+            StationRouteResponse("100", 9),
+        )
+
+        assertEquals(
+            listOf(
+                StationRoute(Transport.TRAM, "7"),
+                StationRoute(Transport.TROLLEYBUS, "35"),
+                StationRoute(Transport.BUS, "99"),
+                StationRoute(null, "100"),
+            ),
+            stationRoutesFrom(routes),
+        )
     }
 
     @Test
@@ -300,7 +333,7 @@ class TransitServiceTest {
             }
         }
         try {
-            val routes = StationRoute.from(listOf(StationRouteResponse("42", 9), StationRouteResponse("39", 9)))
+            val routes = stationRoutesFrom(listOf(StationRouteResponse("42", 9), StationRouteResponse("39", 9)))
             val timetable = loadTimetable(api, store, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
             assertTrue(timetable.incomplete)
             assertEquals(

@@ -1,23 +1,12 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.service
 
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
+import org.compactpocketapps.tramwatcher.api.StationForecastResponse
+import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.Transport
+import org.compactpocketapps.tramwatcher.model.routeLabel
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-
-internal data class Departure(val route: String, val destination: String?, val time: String)
-
-internal val cityTimeZone = TimeZone.of("Asia/Yekaterinburg")
-private val departureTimeFormat = LocalTime.Format {
-    hour()
-    char(':')
-    minute()
-}
-
-internal fun Instant.cityTime(): String = departureTimeFormat.format(toLocalDateTime(cityTimeZone).time)
 
 internal fun predictedDepartures(
     forecasts: List<StationForecastResponse>,

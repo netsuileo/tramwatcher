@@ -1,7 +1,9 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.service
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
+import org.compactpocketapps.tramwatcher.api.StationForecastResponse
+import org.compactpocketapps.tramwatcher.model.Departure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant

@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -36,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
+import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.StationCatalog
+import org.compactpocketapps.tramwatcher.service.LoadState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

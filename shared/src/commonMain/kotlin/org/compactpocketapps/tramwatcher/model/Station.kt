@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.model
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -12,8 +12,6 @@ private fun compassSector(degrees: Int): Int {
     return sector.mod(compassPoints.size)
 }
 
-internal fun roundedCompassDegrees(degrees: Int): Int = compassSector(degrees) * DEGREES_PER_SECTOR
-
 @Serializable
 internal data class Station(val id: String, val name: String, val direction: Int? = null) {
     // The portal uses this ID threshold for its icons, not a guaranteed stop type.
@@ -26,6 +24,9 @@ internal data class Station(val id: String, val name: String, val direction: Int
     } else {
         "#$id ${compassPoints[compassSector(direction)]}"
     }
+
+    val compassDegrees: Int?
+        get() = direction?.let { compassSector(it) * DEGREES_PER_SECTOR }
 }
 
 internal class StationCatalog(stations: List<Station>) {

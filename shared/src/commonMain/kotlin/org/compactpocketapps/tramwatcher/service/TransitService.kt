@@ -1,6 +1,16 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.service
 
 import kotlinx.io.IOException
+import org.compactpocketapps.tramwatcher.api.PortalApi
+import org.compactpocketapps.tramwatcher.api.PortalApiException
+import org.compactpocketapps.tramwatcher.api.StationRouteResponse
+import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.StationCatalog
+import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Timetable
+import org.compactpocketapps.tramwatcher.model.Transport
+import org.compactpocketapps.tramwatcher.storage.StationStore
 import kotlin.time.Clock
 
 internal sealed interface LoadState<out T> {
@@ -40,7 +50,7 @@ internal class TransitService(private val store: StationStore, private val api: 
     }
 
     private suspend fun downloadRoutes(stationId: Int): List<StationRoute> {
-        val routes = StationRoute.from(api.getStationRoutes(stationId))
+        val routes = stationRoutesFrom(api.getStationRoutes(stationId))
         store.saveRoutes(stationId, routes)
         return routes
     }
@@ -53,3 +63,7 @@ internal class TransitService(private val store: StationStore, private val api: 
         LoadState.Error("Could not reach the portal. Try again.")
     }
 }
+
+internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> = routes.map { route ->
+    StationRoute(Transport.forRoute(route.number, route.routeTypeId), route.number)
+}.distinct()

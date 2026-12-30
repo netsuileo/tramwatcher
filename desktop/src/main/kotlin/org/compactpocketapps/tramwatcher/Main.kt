@@ -5,6 +5,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import org.compactpocketapps.tramwatcher.desktop.resources.Res
 import org.compactpocketapps.tramwatcher.desktop.resources.tramwatcher
+import org.compactpocketapps.tramwatcher.ui.App
+import org.compactpocketapps.tramwatcher.ui.AppContentMaxWidth
 import org.jetbrains.compose.resources.painterResource
 import java.io.File
 

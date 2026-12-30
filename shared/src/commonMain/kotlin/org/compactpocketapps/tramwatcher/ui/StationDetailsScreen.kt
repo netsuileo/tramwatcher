@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,13 +7,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AirportShuttle
-import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.Tram
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Timetable
+import org.compactpocketapps.tramwatcher.service.LoadState
+import org.compactpocketapps.tramwatcher.service.TransitService
+
+private val BusGreen = Color(0xFF21663C)
 
 @Composable
 internal fun StationDetailsScreen(
@@ -78,17 +85,9 @@ internal fun StationDetailsScreen(
         },
     ) { contentModifier ->
         LazyColumn(contentModifier) {
-            routeHeaders(routes)
+            sectionContent(routes) { routeHeaders(it) }
             livePredictions(predictions)
             scheduledDepartures(schedule)
-        }
-    }
-}
-
-private fun LazyListScope.routeHeaders(routes: LoadState<List<StationRoute>>) {
-    sectionContent(routes) { stationRoutes ->
-        for ((transport, numbers) in routeNumbersByHeader(stationRoutes)) {
-            item { SectionHeader(numbers.joinToString(", "), routeIcon(transport)) }
         }
     }
 }
@@ -119,13 +118,6 @@ private fun <T> LazyListScope.sectionContent(state: LoadState<T>, content: LazyL
         is LoadState.Error -> item { ErrorItem(state.message) }
         is LoadState.Ready -> content(state.data)
     }
-}
-
-private fun routeIcon(transport: Transport?) = when (transport) {
-    Transport.TRAM -> Icons.Filled.Tram
-    Transport.BUS, Transport.TROLLEYBUS -> Icons.Filled.DirectionsBus
-    Transport.ROUTE_TAXI -> Icons.Filled.AirportShuttle
-    null -> Icons.Filled.Route
 }
 
 @Composable
@@ -178,5 +170,17 @@ private fun StationDetailsHeader(
             }
             FavoriteButton(isFavorite, onFavoriteChange)
         },
+    )
+}
+
+@Composable
+private fun tramwatcherTopAppBarColors(isTramStop: Boolean): TopAppBarColors {
+    val background = if (isTramStop) MaterialTheme.colorScheme.primary else BusGreen
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = background,
+        scrolledContainerColor = background,
+        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
     )
 }

@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,11 +16,11 @@ class StationTest {
 
     @Test
     fun roundsCompassBearingTo45DegreeSectors() {
-        assertEquals(0, roundedCompassDegrees(22))
-        assertEquals(45, roundedCompassDegrees(23))
-        assertEquals(315, roundedCompassDegrees(337))
-        assertEquals(0, roundedCompassDegrees(338))
-        assertEquals(225, roundedCompassDegrees(209))
+        assertEquals(0, Station("1", "Central", 22).compassDegrees)
+        assertEquals(45, Station("1", "Central", 23).compassDegrees)
+        assertEquals(315, Station("1", "Central", 337).compassDegrees)
+        assertEquals(0, Station("1", "Central", 338).compassDegrees)
+        assertEquals(225, Station("1", "Central", 209).compassDegrees)
     }
 
     @Test

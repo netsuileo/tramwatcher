@@ -1,7 +1,12 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.storage
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import org.compactpocketapps.tramwatcher.model.ScheduleKey
+import org.compactpocketapps.tramwatcher.model.ScheduledDeparture
+import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Transport
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test

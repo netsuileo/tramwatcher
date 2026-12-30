@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.api
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
@@ -54,19 +54,19 @@ internal class PortalHttpClient(
     }
 }
 
+private fun createHttpClient(): HttpClient = HttpClient {
+    followRedirects = false
+    install(HttpTimeout) {
+        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+    }
+}
+
 internal class PortalTokenCache {
     private val mutex = Mutex()
     private var token: String? = null
 
     suspend fun getOrFetch(fetch: suspend () -> String): String = mutex.withLock {
         token ?: fetch().also { token = it }
-    }
-}
-
-private fun createHttpClient(): HttpClient = HttpClient {
-    followRedirects = false
-    install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
-        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
     }
 }

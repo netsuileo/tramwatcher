@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher
+package org.compactpocketapps.tramwatcher.service
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -12,7 +12,16 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
-import kotlinx.serialization.Serializable
+import org.compactpocketapps.tramwatcher.api.PortalApi
+import org.compactpocketapps.tramwatcher.api.PortalApiException
+import org.compactpocketapps.tramwatcher.api.StationScheduleResponse
+import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.ScheduleKey
+import org.compactpocketapps.tramwatcher.model.ScheduledDeparture
+import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Timetable
+import org.compactpocketapps.tramwatcher.model.Transport
+import org.compactpocketapps.tramwatcher.storage.StationStore
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -20,13 +29,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val MAX_CONCURRENT_SCHEDULE_REQUESTS = 4
-
-internal data class Timetable(val departures: List<Departure>, val incomplete: Boolean)
-
-internal data class ScheduleKey(val stationId: Int, val route: StationRoute, val date: LocalDate)
-
-@Serializable
-internal data class ScheduledDeparture(val time: Instant, val destination: String?)
 
 internal suspend fun loadTimetable(
     api: PortalApi,
