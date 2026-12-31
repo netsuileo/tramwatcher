@@ -1,8 +1,12 @@
 ## Planned improvements
 - [ ] Add "Tomorrow" word to schedule if provided time is for tomorrow
+- [ ] Do not hide "Live predictions" during the update
 - [ ] Add interval schedules (some buses provide only them)
 - [ ] Separate predictions, schedules and intervals into three separate tabs
-- [ ] Add application tabs "Favorite stops" and "Nearby stops"
+- [ ] Refactor "Timetable" module so it is more readable
+- [ ] Improve concurrency during data fetching
+- [ ] Make it possible to click on prediction, see the route of the tram/bus and open predictions on click on the stop in this route
+- [ ] Add application tabs "Favorite stops", "Nearby stops" and "Settings".
 - [ ] Implement Nearby stops
 - [ ] Implement route view to see what stop a certain tram or bus approaches
 - [ ] Add Russian translation for the interface
