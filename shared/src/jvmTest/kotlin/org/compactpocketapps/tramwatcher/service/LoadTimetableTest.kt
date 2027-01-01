@@ -50,12 +50,12 @@ class LoadTimetableTest {
         val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
         try {
             assertTrue(loadTimetable(api, store, 701, routes, now).incomplete)
-            val partial = loadTimetable(api, store, 701, routes, now)
-            assertTrue(partial.incomplete)
-            assertEquals("08:00", partial.departures.single().time)
-            val recovered = loadTimetable(api, store, 701, routes, now)
-            assertFalse(recovered.incomplete)
-            assertEquals("09:00", recovered.departures.single().time)
+            val (partialDepartures, partialIncomplete) = loadTimetable(api, store, 701, routes, now)
+            assertTrue(partialIncomplete)
+            assertEquals("08:00", partialDepartures.single().time)
+            val (recoveredDepartures, recoveredIncomplete) = loadTimetable(api, store, 701, routes, now)
+            assertFalse(recoveredIncomplete)
+            assertEquals("09:00", recoveredDepartures.single().time)
             assertEquals(1, todayRequests.get())
             assertEquals(3, tomorrowRequests.get())
         } finally {
@@ -106,13 +106,13 @@ class LoadTimetableTest {
         val now = LocalDateTime(2026, 12, 30, 0, 10).toInstant(cityTimeZone)
         val routes = listOf(StationRoute(Transport.TRAM, "7"))
         try {
-            val timetable = loadTimetable(api, store, 15816, routes, now)
+            val (departures, incomplete) = loadTimetable(api, store, 15816, routes, now)
 
-            assertFalse(timetable.incomplete)
+            assertFalse(incomplete)
             // Yesterday's 24:15 and today's 00:15 are the same trip. The last two are tomorrow.
             assertEquals(
                 listOf("00:12", "00:15", "00:20", "06:00", "00:05", "00:10"),
-                timetable.departures.map { it.time },
+                departures.map { it.time },
             )
         } finally {
             api.close()
@@ -160,15 +160,15 @@ class LoadTimetableTest {
         }
         try {
             val routes = stationRoutesFrom(listOf(StationRouteResponse("42", 9), StationRouteResponse("39", 9)))
-            val timetable = loadTimetable(api, store, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
-            assertTrue(timetable.incomplete)
+            val (departures, incomplete) = loadTimetable(api, store, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
+            assertTrue(incomplete)
             assertEquals(
                 listOf(
                     Departure("Bus 42", null, "00:05"),
                     Departure("Bus 42", null, "00:15"),
                     Departure("Bus 42", null, "00:40"),
                 ),
-                timetable.departures,
+                departures,
             )
         } finally {
             api.close()

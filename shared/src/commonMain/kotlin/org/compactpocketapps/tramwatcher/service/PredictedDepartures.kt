@@ -15,14 +15,14 @@ internal fun predictedDepartures(
     .mapNotNull { it.toDeparture(receivedAt) }
 
 private fun StationForecastResponse.toDeparture(receivedAt: Instant): Departure? {
-    val secondsUntilArrival = arrivalTimeInSec ?: return null
-    if (secondsUntilArrival < 0) return null
+    val (routeTypeId, routeNumber, secondsUntilArrival, destination) = this
+    if (secondsUntilArrival == null || secondsUntilArrival < 0) return null
 
     val arrival = receivedAt + secondsUntilArrival.seconds
     val transport = Transport.forRoute(routeNumber, routeTypeId)
     return Departure(
         route = routeLabel(transport, routeNumber),
-        destination = whereGo,
+        destination = destination,
         time = "${remainingTime(secondsUntilArrival)} · ${arrival.cityTime()}",
     )
 }

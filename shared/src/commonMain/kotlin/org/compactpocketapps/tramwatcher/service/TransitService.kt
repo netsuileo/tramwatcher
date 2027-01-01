@@ -64,6 +64,6 @@ internal class TransitService(private val store: StationStore, private val api: 
     }
 }
 
-internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> = routes.map { route ->
-    StationRoute(Transport.forRoute(route.number, route.routeTypeId), route.number)
+internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> = routes.map { (number, routeTypeId) ->
+    StationRoute(Transport.forRoute(number, routeTypeId), number)
 }.distinct()

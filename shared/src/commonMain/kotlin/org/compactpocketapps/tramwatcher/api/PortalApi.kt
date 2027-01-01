@@ -32,7 +32,7 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
         val stations = request<List<StationResponse>>("getStations.php", "a station list") {
             put("q", query.trim())
         }
-        return stations.map { Station(it.id.toString(), it.name, it.direction?.mod(360)) }
+        return stations.map { (id, name, direction) -> Station(id.toString(), name, direction?.mod(360)) }
     }
 
     suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> = request("getStationRoutes.php", "a route list") {
@@ -79,16 +79,16 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
     }
 
     private inline fun <reified T> parsePayload(body: String, expectedData: String): T {
-        val payload = try {
+        val (status, data) = try {
             portalJson.decodeFromString<PortalResponse>(body)
         } catch (_: SerializationException) {
             throw PortalApiException("Unexpected portal response: expected a JSON object.")
         }
 
-        if (payload.r != "ok") {
+        if (status != "ok") {
             throw PortalApiException("Request rejected. Check your portal session.")
         }
-        val data = payload.data ?: throw PortalApiException("Unexpected portal response: missing data.")
+        if (data == null) throw PortalApiException("Unexpected portal response: missing data.")
         return try {
             portalJson.decodeFromJsonElement<T>(data)
         } catch (_: SerializationException) {

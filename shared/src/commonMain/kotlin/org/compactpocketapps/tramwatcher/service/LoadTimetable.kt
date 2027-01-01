@@ -41,10 +41,10 @@ internal suspend fun loadTimetable(
     val schedules = fetchSchedules(api, store, stationId, routes, now)
 
     // Always apply the rolling window to the complete service days, even on a cache hit.
-    val departures = schedules.flatMap { schedule ->
-        val label = schedule.route.label
-        schedule.departures.filter { it.time in window }.map { departure ->
-            departure.time to Departure(label, departure.destination, departure.time.cityTime())
+    val departures = schedules.flatMap { (route, departures) ->
+        val label = route.label
+        departures.filter { it.time in window }.map { (time, destination) ->
+            time to Departure(label, destination, time.cityTime())
         }
     }
     val orderedDepartures = departures.sortedBy { (time, _) -> time }
@@ -100,7 +100,8 @@ private suspend fun loadSchedule(
 }
 
 private suspend fun fetchSchedule(api: PortalApi, key: ScheduleKey, type: Transport): StationScheduleResponse? = try {
-    api.getStationSchedulesFull(key.stationId, key.route.number, key.date, type.code)
+    val (stationId, route, date) = key
+    api.getStationSchedulesFull(stationId, route.number, date, type.code)
 } catch (_: PortalApiException) {
     null
 } catch (_: IOException) {
@@ -114,19 +115,20 @@ private data class ProcessedSchedule(
 )
 
 private fun processSchedule(key: ScheduleKey, schedule: StationScheduleResponse?): ProcessedSchedule {
-    val points = schedule?.points ?: return ProcessedSchedule(key.route, emptyList(), incomplete = true)
+    val (_, route, date) = key
+    val points = schedule?.points ?: return ProcessedSchedule(route, emptyList(), incomplete = true)
     val departures = mutableListOf<ScheduledDeparture>()
     var incomplete = false
-    for (point in points) {
-        val time = serviceTime(key.date, point.time)
+    for ((rawTime, subroute) in points) {
+        val time = serviceTime(date, rawTime)
         if (time == null) {
             incomplete = true
         } else {
-            val destination = point.subroute?.lastStation?.name?.trim()?.ifEmpty { null }
+            val destination = subroute?.lastStation?.name?.trim()?.ifEmpty { null }
             departures += ScheduledDeparture(time, destination)
         }
     }
-    return ProcessedSchedule(key.route, departures, incomplete)
+    return ProcessedSchedule(route, departures, incomplete)
 }
 
 // The portal can encode the next day's 00:15 as either 1.00:15:00 or 24:15.

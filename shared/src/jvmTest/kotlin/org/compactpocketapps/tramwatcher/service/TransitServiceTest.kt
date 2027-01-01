@@ -154,9 +154,9 @@ class TransitServiceTest {
         val station = Station("701", "Вонсовского")
         try {
             val routes = assertIs<LoadState.Ready<List<StationRoute>>>(service.routes(station)).data
-            val timetable = assertIs<LoadState.Ready<Timetable>>(service.schedule(station, routes)).data
-            assertFalse(timetable.incomplete)
-            assertEquals(listOf(Departure("Bus 42", null, "15:00")), timetable.departures)
+            val (departures, incomplete) = assertIs<LoadState.Ready<Timetable>>(service.schedule(station, routes)).data
+            assertFalse(incomplete)
+            assertEquals(listOf(Departure("Bus 42", null, "15:00")), departures)
         } finally {
             service.close()
             directory.deleteRecursively()

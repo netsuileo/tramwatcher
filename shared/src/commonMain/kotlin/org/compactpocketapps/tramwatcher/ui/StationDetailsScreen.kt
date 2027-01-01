@@ -102,13 +102,13 @@ private fun LazyListScope.livePredictions(predictions: LoadState<List<Departure>
 
 private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
     item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
-    sectionContent(schedule) { timetable ->
-        if (timetable.incomplete) {
+    sectionContent(schedule) { (departures, incomplete) ->
+        if (incomplete) {
             item { MessageItem("Some timetable data is unavailable.") }
-        } else if (timetable.departures.isEmpty()) {
+        } else if (departures.isEmpty()) {
             item { MessageItem("No scheduled departures in the next 24 hours.") }
         }
-        items(timetable.departures) { DepartureItem(it) }
+        items(departures) { DepartureItem(it) }
     }
 }
 
@@ -132,10 +132,11 @@ private fun MessageItem(message: String) {
 
 @Composable
 private fun DepartureItem(departure: Departure) {
+    val (route, destination, time) = departure
     ListItem(
-        headlineContent = { Text(departure.route) },
-        supportingContent = departure.destination?.let { destination -> { Text(destination) } },
-        trailingContent = { Text(departure.time, style = MaterialTheme.typography.bodyLarge) },
+        headlineContent = { Text(route) },
+        supportingContent = destination?.let { { Text(it) } },
+        trailingContent = { Text(time, style = MaterialTheme.typography.bodyLarge) },
     )
 }
 

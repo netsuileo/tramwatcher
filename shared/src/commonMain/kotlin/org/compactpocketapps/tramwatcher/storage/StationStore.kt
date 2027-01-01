@@ -78,8 +78,8 @@ internal class StationStore(dataDirectory: String, cacheDirectory: String) {
     }
 
     suspend fun readCatalog(now: Instant = Clock.System.now()): List<Station>? = withContext(Dispatchers.IO) {
-        val cached = read<CachedCatalog>(catalogFile) ?: return@withContext null
-        cached.stations.takeIf { it.isNotEmpty() && cached.fetchedAt.isFreshAt(now) }
+        val (fetchedAt, stations) = read<CachedCatalog>(catalogFile) ?: return@withContext null
+        stations.takeIf { it.isNotEmpty() && fetchedAt.isFreshAt(now) }
     }
 
     suspend fun saveCatalog(stations: List<Station>, fetchedAt: Instant = Clock.System.now()) {
@@ -99,9 +99,11 @@ internal class StationStore(dataDirectory: String, cacheDirectory: String) {
     }
 
     private fun timetableFile(key: ScheduleKey): Path {
+        val (stationId, route, date) = key
+        val (type, number) = route
         // Portal route numbers may contain letters or path separators.
-        val number = Base64.UrlSafe.encode(key.route.number.encodeToByteArray())
-        return Path(timetablesDirectory, "${key.date}_${key.stationId}_${key.route.type}_$number.json")
+        val encodedNumber = Base64.UrlSafe.encode(number.encodeToByteArray())
+        return Path(timetablesDirectory, "${date}_${stationId}_${type}_$encodedNumber.json")
     }
 
     suspend fun removeTimetablesBefore(firstServiceDate: LocalDate) = cleanupLock.withLock {
@@ -126,8 +128,8 @@ internal class StationStore(dataDirectory: String, cacheDirectory: String) {
     }
 
     private suspend inline fun <reified T> readCachedList(file: Path, now: Instant): List<T>? = withContext(Dispatchers.IO) {
-        val cached = read<CachedList<T>>(file) ?: return@withContext null
-        cached.items.takeIf { cached.fetchedAt.isFreshAt(now) }
+        val (fetchedAt, items) = read<CachedList<T>>(file) ?: return@withContext null
+        items.takeIf { fetchedAt.isFreshAt(now) }
     }
 
     private suspend inline fun <reified T> writeCache(file: Path, data: T) = withContext(Dispatchers.IO) {
