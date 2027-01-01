@@ -16,6 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "org.compactpocketapps.tramwatcher"
+        manifestPlaceholders["appLabel"] = "Tramwatcher"
         minSdk = 24
         targetSdk = 35
         versionCode = 2
@@ -35,6 +36,10 @@ android {
         }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "DebugTramwatcher"
+        }
         release {
             signingConfig = releaseSigning
             isMinifyEnabled = true
