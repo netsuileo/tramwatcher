@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import org.compactpocketapps.tramwatcher.ui.App
 
 class MainActivity : ComponentActivity() {
@@ -13,6 +14,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
-        setContent { App(filesDir.absolutePath, cacheDir.absolutePath) }
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        setContent {
+            App(filesDir.absolutePath, cacheDir.absolutePath) { isThemeLight ->
+                insetsController.isAppearanceLightStatusBars = isThemeLight
+                insetsController.isAppearanceLightNavigationBars = isThemeLight
+            }
+        }
     }
 }

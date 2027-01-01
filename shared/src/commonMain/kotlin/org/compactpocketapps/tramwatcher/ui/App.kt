@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -30,7 +31,7 @@ import org.compactpocketapps.tramwatcher.storage.StationStore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(dataDirectory: String, cacheDirectory: String) {
+fun App(dataDirectory: String, cacheDirectory: String, onStatusBarAppearance: (isThemeLight: Boolean) -> Unit = {}) {
     val store = remember { StationStore(dataDirectory, cacheDirectory) }
     val service = remember { TransitService(store) }
     DisposableEffect(service) { onDispose { service.close() } }
@@ -78,6 +79,10 @@ fun App(dataDirectory: String, cacheDirectory: String) {
     }
 
     var selectedStation by remember { mutableStateOf<Station?>(null) }
+    SideEffect {
+        // Use light status bar icons when station screen is displayed
+        onStatusBarAppearance(selectedStation == null)
+    }
     val goBack: () -> Unit = { selectedStation = null }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
