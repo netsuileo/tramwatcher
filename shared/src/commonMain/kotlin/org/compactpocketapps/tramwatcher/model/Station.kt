@@ -30,12 +30,15 @@ internal data class Station(val id: String, val name: String, val direction: Int
 }
 
 internal class StationCatalog(stations: List<Station>) {
-    private val stops = stations.distinctBy { it.id }
+    private val stops = stations.sortedWith(
+        compareByDescending<Station> { it.isTramStop }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+    )
 
     fun search(query: String): List<Station> {
         val text = query.trim()
-        return stops.filter { station ->
-            station.name.contains(text, ignoreCase = true) || station.id.contains(text)
+        return stops.filter { (id, name) ->
+            name.contains(text, ignoreCase = true) || id.contains(text)
         }
     }
 }

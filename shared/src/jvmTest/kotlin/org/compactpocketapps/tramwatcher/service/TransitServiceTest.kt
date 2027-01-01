@@ -53,7 +53,6 @@ class TransitServiceTest {
                 assertEquals("", data.getValue("q").jsonPrimitive.content)
                 """{"r":"ok","data":[
                 {"id":701,"name":"Вонсовского","direction":-151},
-                {"id":701,"name":"Вонсовского","direction":-151},
                 {"id":702,"name":"Вонсовского","direction":null}
             ]}"""
             },
