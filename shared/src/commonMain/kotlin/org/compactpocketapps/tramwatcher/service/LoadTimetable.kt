@@ -41,15 +41,18 @@ internal suspend fun loadTimetable(
     val schedules = fetchSchedules(api, store, stationId, routes, now)
 
     // Always apply the rolling window to the complete service days, even on a cache hit.
-    val departures = schedules.flatMap { (route, departures) ->
-        val label = route.label
-        departures.filter { it.time in window }.map { (time, destination) ->
-            time to Departure(label, destination, time.cityTime())
+    val departures =
+        schedules.flatMap { [route, departures] ->
+            val label = route.label
+            departures.filter { it.time in window }.map { [time, destination] ->
+                time to Departure(label, destination, time.cityTime())
+            }
         }
-    }
-    val orderedDepartures = departures.sortedBy { (time, _) -> time }
-        .map { (_, departure) -> departure }
-        .distinct()
+    val orderedDepartures =
+        departures
+            .sortedBy { [time, _] -> time }
+            .map { [_, departure] -> departure }
+            .distinct()
     return Timetable(orderedDepartures, incomplete = schedules.any { it.incomplete })
 }
 
@@ -59,18 +62,20 @@ private suspend fun fetchSchedules(
     stationId: Int,
     routes: List<StationRoute>,
     now: Instant,
-): List<ProcessedSchedule> = coroutineScope {
-    val dates = serviceDates(now)
-    store.removeTimetablesBefore(dates.first())
-    val semaphore = Semaphore(MAX_CONCURRENT_SCHEDULE_REQUESTS)
-    val requests = routes.flatMap { route ->
-        dates.map { date ->
-            val key = ScheduleKey(stationId, route, date)
-            async { loadSchedule(api, store, key, now, semaphore) }
-        }
+): List<ProcessedSchedule> =
+    coroutineScope {
+        val dates = serviceDates(now)
+        store.removeTimetablesBefore(dates.first())
+        val semaphore = Semaphore(MAX_CONCURRENT_SCHEDULE_REQUESTS)
+        val requests =
+            routes.flatMap { route ->
+                dates.map { date ->
+                    val key = ScheduleKey(stationId, route, date)
+                    async { loadSchedule(api, store, key, now, semaphore) }
+                }
+            }
+        requests.awaitAll()
     }
-    requests.awaitAll()
-}
 
 private fun serviceDates(now: Instant): List<LocalDate> {
     val local = now.toLocalDateTime(cityTimeZone)
@@ -99,14 +104,19 @@ private suspend fun loadSchedule(
     return schedule
 }
 
-private suspend fun fetchSchedule(api: PortalApi, key: ScheduleKey, type: Transport): StationScheduleResponse? = try {
-    val (stationId, route, date) = key
-    api.getStationSchedulesFull(stationId, route.number, date, type.code)
-} catch (_: PortalApiException) {
-    null
-} catch (_: IOException) {
-    null
-}
+private suspend fun fetchSchedule(
+    api: PortalApi,
+    key: ScheduleKey,
+    type: Transport,
+): StationScheduleResponse? =
+    try {
+        val [stationId, route, date] = key
+        api.getStationSchedulesFull(stationId, route.number, date, type.code)
+    } catch (_: PortalApiException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
 
 private data class ProcessedSchedule(
     val route: StationRoute,
@@ -114,17 +124,25 @@ private data class ProcessedSchedule(
     val incomplete: Boolean,
 )
 
-private fun processSchedule(key: ScheduleKey, schedule: StationScheduleResponse?): ProcessedSchedule {
-    val (_, route, date) = key
+private fun processSchedule(
+    key: ScheduleKey,
+    schedule: StationScheduleResponse?,
+): ProcessedSchedule {
+    val [_, route, date] = key
     val points = schedule?.points ?: return ProcessedSchedule(route, emptyList(), incomplete = true)
     val departures = mutableListOf<ScheduledDeparture>()
     var incomplete = false
-    for ((rawTime, subroute) in points) {
+    for ([rawTime, subroute] in points) {
         val time = serviceTime(date, rawTime)
         if (time == null) {
             incomplete = true
         } else {
-            val destination = subroute?.lastStation?.name?.trim()?.ifEmpty { null }
+            val destination =
+                subroute
+                    ?.lastStation
+                    ?.name
+                    ?.trim()
+                    ?.ifEmpty { null }
             departures += ScheduledDeparture(time, destination)
         }
     }
@@ -134,9 +152,12 @@ private fun processSchedule(key: ScheduleKey, schedule: StationScheduleResponse?
 // The portal can encode the next day's 00:15 as either 1.00:15:00 or 24:15.
 private val portalTime = Regex("""(?:(\d)\.)?(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?""")
 
-private fun serviceTime(date: LocalDate, value: String): Instant? {
+private fun serviceTime(
+    date: LocalDate,
+    value: String,
+): Instant? {
     val match = portalTime.matchEntire(value.trim()) ?: return null
-    val (days, hours, minutes, seconds) = match.destructured
+    val [days, hours, minutes, seconds] = match.destructured
     val startOfServiceDay = date.atStartOfDayIn(cityTimeZone)
     val dayOffset = (days.toIntOrNull() ?: 0).days
     val timeOfDay = hours.toInt().hours + minutes.toInt().minutes + (seconds.toIntOrNull() ?: 0).seconds

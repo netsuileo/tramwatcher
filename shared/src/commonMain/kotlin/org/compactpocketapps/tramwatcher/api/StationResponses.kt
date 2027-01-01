@@ -27,19 +27,27 @@ internal data class StationScheduleResponse(
 )
 
 @Serializable
-internal data class SchedulePointResponse(val time: String, val subroute: ScheduleSubrouteResponse? = null)
+internal data class SchedulePointResponse(
+    val time: String,
+    val subroute: ScheduleSubrouteResponse? = null,
+)
 
 @Serializable
-internal data class ScheduleSubrouteResponse(val lastStation: ScheduleDestinationResponse? = null)
+internal data class ScheduleSubrouteResponse(
+    val lastStation: ScheduleDestinationResponse? = null,
+)
 
 @Serializable
-internal data class ScheduleDestinationResponse(val name: String? = null)
+internal data class ScheduleDestinationResponse(
+    val name: String? = null,
+)
 
 // The portal sends route numbers as either JSON integers or strings.
 private object RouteNumberSerializer : JsonTransformingSerializer<String>(String.serializer()) {
-    override fun transformDeserialize(element: JsonElement): JsonElement = if (element is JsonPrimitive && !element.isString && element.intOrNull != null) {
-        JsonPrimitive(element.content)
-    } else {
-        element
-    }
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive && !element.isString && element.intOrNull != null) {
+            JsonPrimitive(element.content)
+        } else {
+            element
+        }
 }

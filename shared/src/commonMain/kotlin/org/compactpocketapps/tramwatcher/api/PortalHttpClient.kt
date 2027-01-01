@@ -28,11 +28,15 @@ internal class PortalHttpClient(
 ) {
     suspend fun getToken(): String = tokenCache.getOrFetch { fetchToken() }
 
-    suspend fun postCommand(command: String, body: String): String {
+    suspend fun postCommand(
+        command: String,
+        body: String,
+    ): String {
         // The portal uses a bare query string and expects JSON sent as plain text.
-        val response = client.post("$PORTAL_API_URL?$command") {
-            setBody(TextContent(body, PORTAL_CONTENT_TYPE))
-        }
+        val response =
+            client.post("$PORTAL_API_URL?$command") {
+                setBody(TextContent(body, PORTAL_CONTENT_TYPE))
+            }
         if (!response.status.isSuccess()) {
             throw PortalApiException("Portal returned HTTP ${response.status.value}.")
         }
@@ -41,32 +45,35 @@ internal class PortalHttpClient(
 
     fun close() = client.close()
 
-    private suspend fun fetchToken(): String = try {
-        val response = client.get(PORTAL_TOKEN_URL)
-        if (!response.status.isSuccess()) {
-            throw PortalApiException("Token server returned HTTP ${response.status.value}.")
+    private suspend fun fetchToken(): String =
+        try {
+            val response = client.get(PORTAL_TOKEN_URL)
+            if (!response.status.isSuccess()) {
+                throw PortalApiException("Token server returned HTTP ${response.status.value}.")
+            }
+            response.bodyAsText().trim().ifEmpty {
+                throw PortalApiException("Token server returned an empty token.")
+            }
+        } catch (_: IOException) {
+            throw PortalApiException("Could not reach the portal token server. Try again.")
         }
-        response.bodyAsText().trim().ifEmpty {
-            throw PortalApiException("Token server returned an empty token.")
-        }
-    } catch (_: IOException) {
-        throw PortalApiException("Could not reach the portal token server. Try again.")
-    }
 }
 
-private fun createHttpClient(): HttpClient = HttpClient {
-    followRedirects = false
-    install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
-        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+private fun createHttpClient(): HttpClient =
+    HttpClient {
+        followRedirects = false
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+            requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
+        }
     }
-}
 
 internal class PortalTokenCache {
     private val mutex = Mutex()
     private var token: String? = null
 
-    suspend fun getOrFetch(fetch: suspend () -> String): String = mutex.withLock {
-        token ?: fetch().also { token = it }
-    }
+    suspend fun getOrFetch(fetch: suspend () -> String): String =
+        mutex.withLock {
+            token ?: fetch().also { token = it }
+        }
 }

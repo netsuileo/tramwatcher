@@ -31,14 +31,15 @@ class StationTest {
 
     @Test
     fun searchListsTramsFirstAndSortsEachGroupByNameIgnoringCase() {
-        val catalog = StationCatalog(
-            listOf(
-                Station("701", "Cedar Street"),
-                Station("10000", "Delta Street"),
-                Station("702", "ash Street"),
-                Station("10001", "birch Street"),
-            ),
-        )
+        val catalog =
+            StationCatalog(
+                listOf(
+                    Station("701", "Cedar Street"),
+                    Station("10000", "Delta Street"),
+                    Station("702", "ash Street"),
+                    Station("10001", "birch Street"),
+                ),
+            )
 
         assertEquals(listOf("10001", "10000", "702", "701"), catalog.search("street").map { it.id })
     }

@@ -22,119 +22,129 @@ class StationStoreTest {
     private val stops = listOf(Station("701", "Вонсовского", 209), Station("702", "Вонсовского"))
 
     @Test
-    fun startupDeletesExpiredFilesButKeepsFreshCachesAndFavorites() = runBlocking {
-        val directory = createTempDirectory().toFile()
-        fun reopen() = StationStore(directory.path, directory.path)
-        val now = Instant.parse("2026-12-29T19:30:00Z")
-        val expired = now - 24.hours
-        val fresh = expired + 1.seconds
-        val route = StationRoute(Transport.BUS, "42")
-        val key = ScheduleKey(701, route, LocalDate(2026, 12, 29))
-        val overnight = key.copy(stationId = 702)
-        try {
-            val store = reopen()
-            store.removeExpiredCaches(now)
-            store.saveFavorites(stops)
-            store.saveCatalog(stops, expired)
-            store.saveRoutes(701, listOf(route), expired)
-            store.saveTimetable(key, emptyList(), expired)
-            val oldTimetable = directory.resolve("timetables").listFiles()!!.single()
-            store.saveRoutes(702, listOf(route), fresh)
-            store.saveTimetable(overnight, emptyList(), fresh)
-            val unrelated = directory.resolve("routes/notes.json")
-            unrelated.writeText("""{"fetchedAt":"$expired"}""")
+    fun startupDeletesExpiredFilesButKeepsFreshCachesAndFavorites() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
 
-            val restarted = reopen()
-            restarted.removeExpiredCaches(now)
+            fun reopen() = StationStore(directory.path, directory.path)
+            val now = Instant.parse("2026-12-29T19:30:00Z")
+            val expired = now - 24.hours
+            val fresh = expired + 1.seconds
+            val route = StationRoute(Transport.BUS, "42")
+            val key = ScheduleKey(701, route, LocalDate(2026, 12, 29))
+            val overnight = key.copy(stationId = 702)
+            try {
+                val store = reopen()
+                store.removeExpiredCaches(now)
+                store.saveFavorites(stops)
+                store.saveCatalog(stops, expired)
+                store.saveRoutes(701, listOf(route), expired)
+                store.saveTimetable(key, emptyList(), expired)
+                val oldTimetable = directory.resolve("timetables").listFiles()!!.single()
+                store.saveRoutes(702, listOf(route), fresh)
+                store.saveTimetable(overnight, emptyList(), fresh)
+                val unrelated = directory.resolve("routes/notes.json")
+                unrelated.writeText("""{"fetchedAt":"$expired"}""")
 
-            assertFalse(directory.resolve("catalog.json").exists())
-            assertFalse(directory.resolve("routes/701.json").exists())
-            assertFalse(oldTimetable.exists())
-            assertTrue(unrelated.exists())
-            assertEquals(listOf(route), restarted.readRoutes(702, now))
-            assertEquals(emptyList(), restarted.readTimetable(overnight, now))
-            assertEquals(stops, restarted.readFavorites().values.toList())
+                val restarted = reopen()
+                restarted.removeExpiredCaches(now)
 
-            restarted.saveCatalog(stops, fresh)
-            restarted.removeExpiredCaches(now)
-            assertEquals(stops, restarted.readCatalog(now))
-        } finally {
-            directory.deleteRecursively()
+                assertFalse(directory.resolve("catalog.json").exists())
+                assertFalse(directory.resolve("routes/701.json").exists())
+                assertFalse(oldTimetable.exists())
+                assertTrue(unrelated.exists())
+                assertEquals(listOf(route), restarted.readRoutes(702, now))
+                assertEquals(emptyList(), restarted.readTimetable(overnight, now))
+                assertEquals(stops, restarted.readFavorites().values.toList())
+
+                restarted.saveCatalog(stops, fresh)
+                restarted.removeExpiredCaches(now)
+                assertEquals(stops, restarted.readCatalog(now))
+            } finally {
+                directory.deleteRecursively()
+            }
         }
-    }
 
     @Test
-    fun expiresRoutesAndTimetablesAt24HoursAndIgnoresCorruption() = runBlocking {
-        val directory = createTempDirectory().toFile()
-        val store = StationStore(directory.path, directory.path)
-        val now = Instant.parse("2026-12-29T04:00:00Z")
-        val route = StationRoute(Transport.BUS, "42А/1")
-        val key = ScheduleKey(701, route, LocalDate(2026, 12, 29))
-        val departures = listOf(ScheduledDeparture(now + 2.hours, "Центр"))
-        try {
-            store.saveRoutes(701, listOf(route), now)
-            store.saveTimetable(key, departures, now)
-            assertEquals(listOf(route), store.readRoutes(701, now + 23.hours))
-            assertEquals(departures, store.readTimetable(key, now + 23.hours))
-            assertNull(store.readRoutes(701, now + 24.hours))
-            assertNull(store.readTimetable(key, now + 24.hours))
-            assertNull(store.readTimetable(key, now - 1.seconds))
-            assertNull(store.readTimetable(key.copy(stationId = 702), now))
-            assertNull(store.readTimetable(key.copy(route = route.copy(type = Transport.ROUTE_TAXI)), now))
+    fun expiresRoutesAndTimetablesAt24HoursAndIgnoresCorruption() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
+            val store = StationStore(directory.path, directory.path)
+            val now = Instant.parse("2026-12-29T04:00:00Z")
+            val route = StationRoute(Transport.BUS, "42А/1")
+            val key = ScheduleKey(701, route, LocalDate(2026, 12, 29))
+            val departures = listOf(ScheduledDeparture(now + 2.hours, "Центр"))
+            try {
+                store.saveRoutes(701, listOf(route), now)
+                store.saveTimetable(key, departures, now)
+                assertEquals(listOf(route), store.readRoutes(701, now + 23.hours))
+                assertEquals(departures, store.readTimetable(key, now + 23.hours))
+                assertNull(store.readRoutes(701, now + 24.hours))
+                assertNull(store.readTimetable(key, now + 24.hours))
+                assertNull(store.readTimetable(key, now - 1.seconds))
+                assertNull(store.readTimetable(key.copy(stationId = 702), now))
+                assertNull(store.readTimetable(key.copy(route = route.copy(type = Transport.ROUTE_TAXI)), now))
 
-            directory.resolve("routes/701.json").writeText("invalid")
-            directory.resolve("timetables").listFiles()!!.single().writeText("invalid")
-            assertNull(store.readRoutes(701, now))
-            assertNull(store.readTimetable(key, now))
-        } finally {
-            directory.deleteRecursively()
+                directory.resolve("routes/701.json").writeText("invalid")
+                directory
+                    .resolve("timetables")
+                    .listFiles()!!
+                    .single()
+                    .writeText("invalid")
+                assertNull(store.readRoutes(701, now))
+                assertNull(store.readTimetable(key, now))
+            } finally {
+                directory.deleteRecursively()
+            }
         }
-    }
 
     @Test
-    fun removesOnlyServiceDaysBeforeTheCutoff() = runBlocking {
-        val directory = createTempDirectory().toFile()
-        val store = StationStore(directory.path, directory.path)
-        val now = Instant.parse("2026-12-29T19:00:00Z")
-        val route = StationRoute(Transport.TRAM, "7")
-        val yesterday = ScheduleKey(15816, route, LocalDate(2026, 12, 29))
-        val today = yesterday.copy(date = LocalDate(2026, 12, 30))
-        try {
-            store.saveTimetable(yesterday, emptyList(), now)
-            store.saveTimetable(today, emptyList(), now)
-            store.removeTimetablesBefore(yesterday.date)
-            assertEquals(emptyList(), store.readTimetable(yesterday, now))
-            store.removeTimetablesBefore(today.date)
-            assertNull(store.readTimetable(yesterday, now))
-            assertEquals(emptyList(), store.readTimetable(today, now))
-        } finally {
-            directory.deleteRecursively()
+    fun removesOnlyServiceDaysBeforeTheCutoff() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
+            val store = StationStore(directory.path, directory.path)
+            val now = Instant.parse("2026-12-29T19:00:00Z")
+            val route = StationRoute(Transport.TRAM, "7")
+            val yesterday = ScheduleKey(15816, route, LocalDate(2026, 12, 29))
+            val today = yesterday.copy(date = LocalDate(2026, 12, 30))
+            try {
+                store.saveTimetable(yesterday, emptyList(), now)
+                store.saveTimetable(today, emptyList(), now)
+                store.removeTimetablesBefore(yesterday.date)
+                assertEquals(emptyList(), store.readTimetable(yesterday, now))
+                store.removeTimetablesBefore(today.date)
+                assertNull(store.readTimetable(yesterday, now))
+                assertEquals(emptyList(), store.readTimetable(today, now))
+            } finally {
+                directory.deleteRecursively()
+            }
         }
-    }
 
     @Test
-    fun expiresCatalogButKeepsFavoritesAcrossRestarts() = runBlocking {
-        val directory = createTempDirectory().toFile()
-        fun reopen() = StationStore(File(directory, "data").path, File(directory, "cache").path)
-        try {
-            val now = Instant.parse("2026-12-29T18:00:00Z")
-            val store = reopen()
-            assertNull(store.readCatalog(now))
-            store.saveCatalog(stops, now)
-            store.saveFavorites(stops)
+    fun expiresCatalogButKeepsFavoritesAcrossRestarts() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
 
-            val restored = reopen()
-            assertEquals(stops, restored.readCatalog(now + 24.hours - 1.seconds))
-            assertNull(restored.readCatalog(now + 24.hours))
-            assertNull(restored.readCatalog(now - 1.seconds))
-            assertEquals(stops, restored.readFavorites().values.toList())
-            restored.saveFavorites(stops.drop(1))
-            assertEquals(mapOf("702" to stops.last()), reopen().readFavorites())
-            restored.saveFavorites(emptyList())
-            assertEquals(emptyMap(), reopen().readFavorites())
-        } finally {
-            directory.deleteRecursively()
+            fun reopen() = StationStore(File(directory, "data").path, File(directory, "cache").path)
+            try {
+                val now = Instant.parse("2026-12-29T18:00:00Z")
+                val store = reopen()
+                assertNull(store.readCatalog(now))
+                store.saveCatalog(stops, now)
+                store.saveFavorites(stops)
+
+                val restored = reopen()
+                assertEquals(stops, restored.readCatalog(now + 24.hours - 1.seconds))
+                assertNull(restored.readCatalog(now + 24.hours))
+                assertNull(restored.readCatalog(now - 1.seconds))
+                assertEquals(stops, restored.readFavorites().values.toList())
+                restored.saveFavorites(stops.drop(1))
+                assertEquals(mapOf("702" to stops.last()), reopen().readFavorites())
+                restored.saveFavorites(emptyList())
+                assertEquals(emptyMap(), reopen().readFavorites())
+            } finally {
+                directory.deleteRecursively()
+            }
+            Unit
         }
-        Unit
-    }
 }

@@ -13,31 +13,39 @@ private fun compassSector(degrees: Int): Int {
 }
 
 @Serializable
-internal data class Station(val id: String, val name: String, val direction: Int? = null) {
+internal data class Station(
+    val id: String,
+    val name: String,
+    val direction: Int? = null,
+) {
     // The portal uses this ID threshold for its icons, not a guaranteed stop type.
     @Transient
     val isTramStop = id.toInt() >= 10_000
 
     @Transient
-    val subtitle = if (direction == null) {
-        "#$id"
-    } else {
-        "#$id ${compassPoints[compassSector(direction)]}"
-    }
+    val subtitle =
+        if (direction == null) {
+            "#$id"
+        } else {
+            "#$id ${compassPoints[compassSector(direction)]}"
+        }
 
     val compassDegrees: Int?
         get() = direction?.let { compassSector(it) * DEGREES_PER_SECTOR }
 }
 
-internal class StationCatalog(stations: List<Station>) {
-    private val stops = stations.sortedWith(
-        compareByDescending<Station> { it.isTramStop }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-    )
+internal class StationCatalog(
+    stations: List<Station>,
+) {
+    private val stops =
+        stations.sortedWith(
+            compareByDescending<Station> { it.isTramStop }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+        )
 
     fun search(query: String): List<Station> {
         val text = query.trim()
-        return stops.filter { (id, name) ->
+        return stops.filter { [id, name] ->
             name.contains(text, ignoreCase = true) || id.contains(text)
         }
     }

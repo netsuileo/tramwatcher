@@ -27,33 +27,39 @@ private val portalJson = Json { ignoreUnknownKeys = true }
 // The portal expects the same 12-digit client ID for every request in one app run.
 private val clientId = Random.nextLong(MIN_CLIENT_ID, CLIENT_ID_UPPER_BOUND_EXCLUSIVE)
 
-internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpClient()) {
+internal class PortalApi(
+    private val httpClient: PortalHttpClient = PortalHttpClient(),
+) {
     suspend fun getStations(query: String): List<Station> {
-        val stations = request<List<StationResponse>>("getStations.php", "a station list") {
-            put("q", query.trim())
+        val stations =
+            request<List<StationResponse>>("getStations.php", "a station list") {
+                put("q", query.trim())
+            }
+        return stations.map { [id, name, direction] -> Station(id.toString(), name, direction?.mod(360)) }
+    }
+
+    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> =
+        request("getStationRoutes.php", "a route list") {
+            put("sid", stationId)
         }
-        return stations.map { (id, name, direction) -> Station(id.toString(), name, direction?.mod(360)) }
-    }
 
-    suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> = request("getStationRoutes.php", "a route list") {
-        put("sid", stationId)
-    }
-
-    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> = request("getStationForecasts.php", "a forecast list") {
-        put("sid", stationId)
-    }
+    suspend fun getStationForecasts(stationId: Int): List<StationForecastResponse> =
+        request("getStationForecasts.php", "a forecast list") {
+            put("sid", stationId)
+        }
 
     suspend fun getStationSchedulesFull(
         stationId: Int,
         routeNumber: String,
         date: LocalDate,
         routeType: String,
-    ): StationScheduleResponse = request("getStationSchedulesFull.php", "a timetable") {
-        put("sid", stationId)
-        put("rnum", routeNumber)
-        put("rtype", routeType)
-        put("date", date.toString())
-    }
+    ): StationScheduleResponse =
+        request("getStationSchedulesFull.php", "a timetable") {
+            put("sid", stationId)
+            put("rnum", routeNumber)
+            put("rtype", routeType)
+            put("date", date.toString())
+        }
 
     fun close() = httpClient.close()
 
@@ -63,27 +69,32 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
         noinline fields: JsonObjectBuilder.() -> Unit,
     ): T {
         val token = httpClient.getToken()
-        val envelope = buildJsonObject {
-            put("t", token)
-            put("ct", PORTAL_CLIENT_TYPE)
-            put("reg", YEKATERINBURG_REGION_ID)
-            put("cd", command)
-            put("w", PORTAL_W_VALUE)
-            putJsonObject("data") {
-                put("wuid", clientId)
-                fields()
+        val envelope =
+            buildJsonObject {
+                put("t", token)
+                put("ct", PORTAL_CLIENT_TYPE)
+                put("reg", YEKATERINBURG_REGION_ID)
+                put("cd", command)
+                put("w", PORTAL_W_VALUE)
+                putJsonObject("data") {
+                    put("wuid", clientId)
+                    fields()
+                }
             }
-        }
         val response = httpClient.postCommand(command, envelope.toString())
         return parsePayload(response, expectedData)
     }
 
-    private inline fun <reified T> parsePayload(body: String, expectedData: String): T {
-        val (status, data) = try {
-            portalJson.decodeFromString<PortalResponse>(body)
-        } catch (_: SerializationException) {
-            throw PortalApiException("Unexpected portal response: expected a JSON object.")
-        }
+    private inline fun <reified T> parsePayload(
+        body: String,
+        expectedData: String,
+    ): T {
+        val [status, data] =
+            try {
+                portalJson.decodeFromString<PortalResponse>(body)
+            } catch (_: SerializationException) {
+                throw PortalApiException("Unexpected portal response: expected a JSON object.")
+            }
 
         if (status != "ok") {
             throw PortalApiException("Request rejected. Check your portal session.")
@@ -98,9 +109,18 @@ internal class PortalApi(private val httpClient: PortalHttpClient = PortalHttpCl
 }
 
 @Serializable
-private data class PortalResponse(val r: String? = null, val data: JsonElement? = null)
+private data class PortalResponse(
+    val r: String? = null,
+    val data: JsonElement? = null,
+)
 
 @Serializable
-private data class StationResponse(val id: Int, val name: String, val direction: Int? = null)
+private data class StationResponse(
+    val id: Int,
+    val name: String,
+    val direction: Int? = null,
+)
 
-internal class PortalApiException(message: String) : Exception(message)
+internal class PortalApiException(
+    message: String,
+) : Exception(message)

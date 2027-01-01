@@ -8,16 +8,17 @@ import kotlin.test.assertEquals
 class RouteHeadersTest {
     @Test
     fun groupsTrolleybusesWithBusesAndSortsEachHeaderNumerically() {
-        val routes = listOf(
-            StationRoute(Transport.BUS, "74"),
-            StationRoute(Transport.TRAM, "16"),
-            StationRoute(Transport.TROLLEYBUS, "39"),
-            StationRoute(Transport.TRAM, "2"),
-            StationRoute(Transport.BUS, "42"),
-            StationRoute(Transport.TRAM, "1"),
-            StationRoute(Transport.TROLLEYBUS, "25"),
-            StationRoute(Transport.TRAM, "16"),
-        )
+        val routes =
+            listOf(
+                StationRoute(Transport.BUS, "74"),
+                StationRoute(Transport.TRAM, "16"),
+                StationRoute(Transport.TROLLEYBUS, "39"),
+                StationRoute(Transport.TRAM, "2"),
+                StationRoute(Transport.BUS, "42"),
+                StationRoute(Transport.TRAM, "1"),
+                StationRoute(Transport.TROLLEYBUS, "25"),
+                StationRoute(Transport.TRAM, "16"),
+            )
 
         val groups = routeNumbersByHeader(routes)
         assertEquals(listOf(Transport.TRAM, Transport.BUS), groups.keys.toList())

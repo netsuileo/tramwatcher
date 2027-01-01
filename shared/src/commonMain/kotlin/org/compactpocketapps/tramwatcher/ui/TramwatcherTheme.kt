@@ -11,29 +11,30 @@ private val Charcoal = Color(0xFF302725)
 private val WarmSand = Color(0xFFF1E4D2)
 private val MutedUmber = Color(0xFF63534A)
 
-private val TramwatcherColors = lightColorScheme(
-    primary = TramRed,
-    onPrimary = Cream,
-    primaryContainer = Color(0xFFFBD9CD),
-    onPrimaryContainer = Color(0xFF431210),
-    secondary = Color(0xFF754638),
-    onSecondary = Color(0xFFFFF8EE),
-    secondaryContainer = WarmSand,
-    onSecondaryContainer = Charcoal,
-    background = Color(0xFFFAF1E2),
-    onBackground = Charcoal,
-    surface = Color(0xFFFFF8EE),
-    onSurface = Charcoal,
-    surfaceContainerLowest = Color(0xFFFFFBF5),
-    surfaceContainerLow = Color(0xFFFAF1E2),
-    surfaceContainer = Color(0xFFF7ECDD),
-    surfaceContainerHigh = Color(0xFFF5E8D8),
-    surfaceContainerHighest = WarmSand,
-    surfaceVariant = WarmSand,
-    onSurfaceVariant = MutedUmber,
-    outline = Color(0xFF806A5C),
-    outlineVariant = Color(0xFFCAB6A3),
-)
+private val TramwatcherColors =
+    lightColorScheme(
+        primary = TramRed,
+        onPrimary = Cream,
+        primaryContainer = Color(0xFFFBD9CD),
+        onPrimaryContainer = Color(0xFF431210),
+        secondary = Color(0xFF754638),
+        onSecondary = Color(0xFFFFF8EE),
+        secondaryContainer = WarmSand,
+        onSecondaryContainer = Charcoal,
+        background = Color(0xFFFAF1E2),
+        onBackground = Charcoal,
+        surface = Color(0xFFFFF8EE),
+        onSurface = Charcoal,
+        surfaceContainerLowest = Color(0xFFFFFBF5),
+        surfaceContainerLow = Color(0xFFFAF1E2),
+        surfaceContainer = Color(0xFFF7ECDD),
+        surfaceContainerHigh = Color(0xFFF5E8D8),
+        surfaceContainerHighest = WarmSand,
+        surfaceVariant = WarmSand,
+        onSurfaceVariant = MutedUmber,
+        outline = Color(0xFF806A5C),
+        outlineVariant = Color(0xFFCAB6A3),
+    )
 
 @Composable
 internal fun TramwatcherTheme(content: @Composable () -> Unit) {

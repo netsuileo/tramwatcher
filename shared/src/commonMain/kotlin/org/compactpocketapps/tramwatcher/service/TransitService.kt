@@ -15,29 +15,45 @@ import kotlin.time.Clock
 
 internal sealed interface LoadState<out T> {
     data object Loading : LoadState<Nothing>
-    data class Ready<T>(val data: T) : LoadState<T>
-    data class Error(val message: String) : LoadState<Nothing>
+
+    data class Ready<T>(
+        val data: T,
+    ) : LoadState<T>
+
+    data class Error(
+        val message: String,
+    ) : LoadState<Nothing>
 }
 
-internal class TransitService(private val store: StationStore, private val api: PortalApi = PortalApi()) {
-    suspend fun loadCatalog(): LoadState<StationCatalog> = load {
-        val stations = store.readCatalog() ?: downloadCatalog()
-        StationCatalog(stations)
-    }
+internal class TransitService(
+    private val store: StationStore,
+    private val api: PortalApi = PortalApi(),
+) {
+    suspend fun loadCatalog(): LoadState<StationCatalog> =
+        load {
+            val stations = store.readCatalog() ?: downloadCatalog()
+            StationCatalog(stations)
+        }
 
-    suspend fun predictions(station: Station): LoadState<List<Departure>> = load {
-        val forecasts = api.getStationForecasts(station.id.toInt())
-        predictedDepartures(forecasts, Clock.System.now())
-    }
+    suspend fun predictions(station: Station): LoadState<List<Departure>> =
+        load {
+            val forecasts = api.getStationForecasts(station.id.toInt())
+            predictedDepartures(forecasts, Clock.System.now())
+        }
 
-    suspend fun routes(station: Station): LoadState<List<StationRoute>> = load {
-        val stationId = station.id.toInt()
-        store.readRoutes(stationId) ?: downloadRoutes(stationId)
-    }
+    suspend fun routes(station: Station): LoadState<List<StationRoute>> =
+        load {
+            val stationId = station.id.toInt()
+            store.readRoutes(stationId) ?: downloadRoutes(stationId)
+        }
 
-    suspend fun schedule(station: Station, routes: List<StationRoute>): LoadState<Timetable> = load {
-        loadTimetable(api, store, station.id.toInt(), routes, Clock.System.now())
-    }
+    suspend fun schedule(
+        station: Station,
+        routes: List<StationRoute>,
+    ): LoadState<Timetable> =
+        load {
+            loadTimetable(api, store, station.id.toInt(), routes, Clock.System.now())
+        }
 
     fun close() = api.close()
 
@@ -55,15 +71,18 @@ internal class TransitService(private val store: StationStore, private val api: 
         return routes
     }
 
-    private suspend fun <T> load(request: suspend () -> T): LoadState<T> = try {
-        LoadState.Ready(request())
-    } catch (error: PortalApiException) {
-        LoadState.Error(error.message ?: "Could not load portal data.")
-    } catch (_: IOException) {
-        LoadState.Error("Could not reach the portal. Try again.")
-    }
+    private suspend fun <T> load(request: suspend () -> T): LoadState<T> =
+        try {
+            LoadState.Ready(request())
+        } catch (error: PortalApiException) {
+            LoadState.Error(error.message ?: "Could not load portal data.")
+        } catch (_: IOException) {
+            LoadState.Error("Could not reach the portal. Try again.")
+        }
 }
 
-internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> = routes.map { (number, routeTypeId) ->
-    StationRoute(Transport.forRoute(number, routeTypeId), number)
-}.distinct()
+internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> =
+    routes
+        .map { [number, routeTypeId] ->
+            StationRoute(Transport.forRoute(number, routeTypeId), number)
+        }.distinct()

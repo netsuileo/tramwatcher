@@ -12,9 +12,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
     - name: set up JDK 27
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6.3.0
       with:
         java-version: '27'
         distribution: 'temurin'
@@ -23,4 +23,4 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Build with Gradle
-      run: ./gradlew build
+      run: ./gradlew spotlessCheck ktlintCheck build

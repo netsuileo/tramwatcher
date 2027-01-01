@@ -11,7 +11,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
 @Composable
-internal fun SectionHeader(title: String, icon: ImageVector) {
+internal fun SectionHeader(
+    title: String,
+    icon: ImageVector,
+) {
     ListItem(
         modifier = Modifier.semantics { heading() },
         leadingContent = { Icon(icon, contentDescription = null) },

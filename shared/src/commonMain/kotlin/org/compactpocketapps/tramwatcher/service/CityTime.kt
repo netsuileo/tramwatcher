@@ -8,10 +8,11 @@ import kotlin.time.Instant
 
 internal val cityTimeZone = TimeZone.of("Asia/Yekaterinburg")
 
-private val departureTimeFormat = LocalTime.Format {
-    hour()
-    char(':')
-    minute()
-}
+private val departureTimeFormat =
+    LocalTime.Format {
+        hour()
+        char(':')
+        minute()
+    }
 
 internal fun Instant.cityTime(): String = departureTimeFormat.format(toLocalDateTime(cityTimeZone).time)

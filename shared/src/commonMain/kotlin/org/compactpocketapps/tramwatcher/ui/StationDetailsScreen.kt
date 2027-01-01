@@ -65,11 +65,12 @@ internal fun StationDetailsScreen(
     LaunchedEffect(station.id, refreshCount) {
         val routeResult = service.routes(station)
         routes = routeResult
-        schedule = when (routeResult) {
-            is LoadState.Ready -> service.schedule(station, routeResult.data)
-            is LoadState.Error -> routeResult
-            LoadState.Loading -> LoadState.Loading
-        }
+        schedule =
+            when (routeResult) {
+                is LoadState.Ready -> service.schedule(station, routeResult.data)
+                is LoadState.Error -> routeResult
+                LoadState.Loading -> LoadState.Loading
+            }
     }
 
     ScreenScaffold(
@@ -102,7 +103,7 @@ private fun LazyListScope.livePredictions(predictions: LoadState<List<Departure>
 
 private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
     item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
-    sectionContent(schedule) { (departures, incomplete) ->
+    sectionContent(schedule) { [departures, incomplete] ->
         if (incomplete) {
             item { MessageItem("Some timetable data is unavailable.") }
         } else if (departures.isEmpty()) {
@@ -112,7 +113,10 @@ private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
     }
 }
 
-private fun <T> LazyListScope.sectionContent(state: LoadState<T>, content: LazyListScope.(T) -> Unit) {
+private fun <T> LazyListScope.sectionContent(
+    state: LoadState<T>,
+    content: LazyListScope.(T) -> Unit,
+) {
     when (state) {
         LoadState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         is LoadState.Error -> item { ErrorItem(state.message) }
@@ -132,7 +136,7 @@ private fun MessageItem(message: String) {
 
 @Composable
 private fun DepartureItem(departure: Departure) {
-    val (route, destination, time) = departure
+    val [route, destination, time] = departure
     ListItem(
         headlineContent = { Text(route) },
         supportingContent = destination?.let { { Text(it) } },

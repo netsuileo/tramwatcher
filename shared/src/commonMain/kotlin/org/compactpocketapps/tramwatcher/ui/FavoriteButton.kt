@@ -9,7 +9,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 
 @Composable
-internal fun FavoriteButton(isFavorite: Boolean, onFavoriteChange: (Boolean) -> Unit) {
+internal fun FavoriteButton(
+    isFavorite: Boolean,
+    onFavoriteChange: (Boolean) -> Unit,
+) {
     val tint = LocalContentColor.current
     IconToggleButton(checked = isFavorite, onCheckedChange = onFavoriteChange) {
         Icon(

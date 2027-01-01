@@ -92,19 +92,26 @@ internal fun StationSearchScreen(
 
     ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
         when (catalog) {
-            LoadState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            is LoadState.Error -> ListItem(
-                headlineContent = { Text(catalog.message, color = MaterialTheme.colorScheme.error) },
-                trailingContent = { TextButton(onClick = onRetryCatalog) { Text("Retry") } },
-            )
+            LoadState.Loading -> {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
 
-            is LoadState.Ready -> SearchResults(
-                catalog = catalog.data,
-                query = searchText.text.toString().trim(),
-                listState = searchListState,
-                onStationSelected = onStationSelected,
-            ) { station ->
-                FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
+            is LoadState.Error -> {
+                ListItem(
+                    headlineContent = { Text(catalog.message, color = MaterialTheme.colorScheme.error) },
+                    trailingContent = { TextButton(onClick = onRetryCatalog) { Text("Retry") } },
+                )
+            }
+
+            is LoadState.Ready -> {
+                SearchResults(
+                    catalog = catalog.data,
+                    query = searchText.text.toString().trim(),
+                    listState = searchListState,
+                    onStationSelected = onStationSelected,
+                ) { station ->
+                    FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
+                }
             }
         }
     }
@@ -126,7 +133,7 @@ private fun FavoriteStations(
             return@Column
         }
 
-        val (trams, buses) = stations.partition { it.isTramStop }
+        val [trams, buses] = stations.partition { it.isTramStop }
         LazyColumn(state = listState) {
             favoriteSection("Trams", Icons.Filled.Tram, trams, onStationSelected)
             favoriteSection("Buses", Icons.Filled.DirectionsBus, buses, onStationSelected)

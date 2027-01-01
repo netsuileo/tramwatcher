@@ -10,9 +10,13 @@ import org.compactpocketapps.tramwatcher.ui.AppContentMaxWidth
 import org.jetbrains.compose.resources.painterResource
 import java.io.File
 
-private fun appDirectory(variable: String, fallback: String): String {
-    val base = System.getenv(variable)?.let { File(it) }?.takeIf { it.isAbsolute }
-        ?: File(System.getProperty("user.home"), fallback)
+private fun appDirectory(
+    variable: String,
+    fallback: String,
+): String {
+    val base =
+        System.getenv(variable)?.let { File(it) }?.takeIf { it.isAbsolute }
+            ?: File(System.getProperty("user.home"), fallback)
     return File(base, "tramwatcher").absolutePath
 }
 

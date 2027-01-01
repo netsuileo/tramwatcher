@@ -11,11 +11,13 @@ import kotlin.time.Instant
 internal fun predictedDepartures(
     forecasts: List<StationForecastResponse>,
     receivedAt: Instant,
-): List<Departure> = forecasts.sortedBy { it.arrivalTimeInSec }
-    .mapNotNull { it.toDeparture(receivedAt) }
+): List<Departure> =
+    forecasts
+        .sortedBy { it.arrivalTimeInSec }
+        .mapNotNull { it.toDeparture(receivedAt) }
 
 private fun StationForecastResponse.toDeparture(receivedAt: Instant): Departure? {
-    val (routeTypeId, routeNumber, secondsUntilArrival, destination) = this
+    val [routeTypeId, routeNumber, secondsUntilArrival, destination] = this
     if (secondsUntilArrival == null || secondsUntilArrival < 0) return null
 
     val arrival = receivedAt + secondsUntilArrival.seconds

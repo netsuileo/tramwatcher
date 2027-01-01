@@ -3,7 +3,10 @@ package org.compactpocketapps.tramwatcher.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal enum class Transport(val label: String, val code: String) {
+internal enum class Transport(
+    val label: String,
+    val code: String,
+) {
     TRAM("Tram", "Тр"),
     BUS("Bus", "А"),
     TROLLEYBUS("Trolleybus", "Т"),
@@ -11,7 +14,10 @@ internal enum class Transport(val label: String, val code: String) {
     ;
 
     companion object {
-        fun forRoute(number: String?, portalTypeId: Int): Transport? {
+        fun forRoute(
+            number: String?,
+            portalTypeId: Int,
+        ): Transport? {
             val routeNumber = number?.toIntOrNull() ?: return fromPortalId(portalTypeId)
             return when (routeNumber) {
                 in 1..24 -> TRAM
@@ -21,12 +27,13 @@ internal enum class Transport(val label: String, val code: String) {
             }
         }
 
-        private fun fromPortalId(id: Int): Transport? = when (id) {
-            0, 4 -> TRAM
-            1 -> BUS
-            2 -> TROLLEYBUS
-            3 -> ROUTE_TAXI
-            else -> null
-        }
+        private fun fromPortalId(id: Int): Transport? =
+            when (id) {
+                0, 4 -> TRAM
+                1 -> BUS
+                2 -> TROLLEYBUS
+                3 -> ROUTE_TAXI
+                else -> null
+            }
     }
 }

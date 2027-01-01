@@ -31,7 +31,11 @@ import org.compactpocketapps.tramwatcher.storage.StationStore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(dataDirectory: String, cacheDirectory: String, onStatusBarAppearance: (isThemeLight: Boolean) -> Unit = {}) {
+fun App(
+    dataDirectory: String,
+    cacheDirectory: String,
+    onStatusBarAppearance: (isThemeLight: Boolean) -> Unit = {},
+) {
     val store = remember { StationStore(dataDirectory, cacheDirectory) }
     val service = remember { TransitService(store) }
     DisposableEffect(service) { onDispose { service.close() } }
@@ -47,12 +51,16 @@ fun App(dataDirectory: String, cacheDirectory: String, onStatusBarAppearance: (i
         favoritesLoaded = true
     }
 
-    fun setFavorite(station: Station, checked: Boolean) {
-        val updated = if (checked) {
-            favorites + (station.id to station)
-        } else {
-            favorites - station.id
-        }
+    fun setFavorite(
+        station: Station,
+        checked: Boolean,
+    ) {
+        val updated =
+            if (checked) {
+                favorites + (station.id to station)
+            } else {
+                favorites - station.id
+            }
         favorites = updated
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
@@ -69,10 +77,11 @@ fun App(dataDirectory: String, cacheDirectory: String, onStatusBarAppearance: (i
     }
 
     val searchText = rememberTextFieldState()
-    val searchBarState = rememberSearchBarState(
-        animationSpecForExpand = snap(),
-        animationSpecForCollapse = snap(),
-    )
+    val searchBarState =
+        rememberSearchBarState(
+            animationSpecForExpand = snap(),
+            animationSpecForCollapse = snap(),
+        )
     val searchListState = rememberLazyListState()
     LaunchedEffect(searchText.text.toString()) {
         searchListState.requestScrollToItem(0)

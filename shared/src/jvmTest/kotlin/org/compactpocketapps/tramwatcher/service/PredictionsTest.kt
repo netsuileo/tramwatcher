@@ -11,12 +11,13 @@ import kotlin.time.Instant
 class PredictionsTest {
     @Test
     fun usesRouteNumberForUnknownTypeAndPortalTypeForMissingNumber() {
-        val forecasts = listOf(
-            StationForecastResponse(9, "42", 60),
-            StationForecastResponse(1, arrivalTimeInSec = 90),
-            StationForecastResponse(9, "39", 120),
-            StationForecastResponse(9, "100", 180),
-        )
+        val forecasts =
+            listOf(
+                StationForecastResponse(9, "42", 60),
+                StationForecastResponse(1, arrivalTimeInSec = 90),
+                StationForecastResponse(9, "39", 120),
+                StationForecastResponse(9, "100", 180),
+            )
         val receivedAt = Instant.parse("2026-12-29T05:00:00Z")
 
         assertEquals(
@@ -33,10 +34,11 @@ class PredictionsTest {
     @Test
     fun ordersBusAndTramPredictionsReceivedAfterMidnight() {
         val receivedAt = LocalDateTime(2026, 12, 30, 0, 2).toInstant(cityTimeZone)
-        val forecasts = listOf(
-            StationForecastResponse(1, "42", 600),
-            StationForecastResponse(0, "7", 60),
-        )
+        val forecasts =
+            listOf(
+                StationForecastResponse(1, "42", 600),
+                StationForecastResponse(0, "7", 60),
+            )
 
         assertEquals(
             listOf(
@@ -49,13 +51,14 @@ class PredictionsTest {
 
     @Test
     fun showsRemainingMinutesAcrossMidnight() {
-        val forecasts = listOf(
-            StationForecastResponse(4, "7", 120, "Центр"),
-            StationForecastResponse(1, "42А", 0),
-            StationForecastResponse(2, "35", 120),
-            StationForecastResponse(1, "48", -1),
-            StationForecastResponse(1),
-        )
+        val forecasts =
+            listOf(
+                StationForecastResponse(4, "7", 120, "Центр"),
+                StationForecastResponse(1, "42А", 0),
+                StationForecastResponse(2, "35", 120),
+                StationForecastResponse(1, "48", -1),
+                StationForecastResponse(1),
+            )
         val receivedAt = Instant.parse("2026-12-29T18:59:00Z")
 
         assertEquals(
