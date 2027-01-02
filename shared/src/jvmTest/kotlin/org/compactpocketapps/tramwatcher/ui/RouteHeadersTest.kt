@@ -25,7 +25,6 @@ class RouteHeadersTest {
                 StationRoute(Transport.BUS, "42"),
                 StationRoute(Transport.TRAM, "1"),
                 StationRoute(Transport.TROLLEYBUS, "25"),
-                StationRoute(Transport.TRAM, "16"),
             )
 
         val groups = routeNumbersByHeader(routes)

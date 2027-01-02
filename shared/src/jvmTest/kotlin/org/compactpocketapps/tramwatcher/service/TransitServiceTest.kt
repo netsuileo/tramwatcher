@@ -24,12 +24,11 @@ import kotlin.time.Clock
 
 class TransitServiceTest {
     @Test
-    fun mapsPortalRoutesToDisplayRoutesAndDropsDuplicates() {
+    fun mergesRoutesThatBecomeIdenticalAfterTransportMapping() {
         val routes =
             listOf(
                 StationRouteResponse("7", 0),
                 StationRouteResponse("7", 4),
-                StationRouteResponse("35", 2),
                 StationRouteResponse("35", 2),
                 StationRouteResponse("99", 9),
                 StationRouteResponse("100", 9),

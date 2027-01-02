@@ -57,7 +57,7 @@ private val routeNumberOrder =
     }.thenBy { it.number.lowercase() }
 
 internal fun routesByHeader(routes: List<StationRoute>): Map<Transport?, List<StationRoute>> =
-    routes.distinct().sortedWith(routeNumberOrder).groupBy(StationRoute::headerType)
+    routes.sortedWith(routeNumberOrder).groupBy(StationRoute::headerType)
 
 private fun routeIcon(transport: Transport?) =
     when (transport) {

@@ -88,7 +88,7 @@ class LoadTimetableTest {
         }
 
     @Test
-    fun limitsConcurrentScheduleRequestsToFour() =
+    fun limitsConcurrentScheduleRequestsToEight() =
         withStore { store ->
             val active = AtomicInteger()
             val total = AtomicInteger()
@@ -98,20 +98,20 @@ class LoadTimetableTest {
                     total.incrementAndGet()
                     val inFlight = active.incrementAndGet()
                     try {
-                        assertTrue(inFlight <= 4, "Observed $inFlight simultaneous requests")
-                        // Hold the first batch until all four permits are in use.
-                        if (inFlight == 4) firstBatchReady.complete(Unit)
+                        assertTrue(inFlight <= 8, "Observed $inFlight simultaneous requests")
+                        // Hold the first batch until all permits are in use.
+                        if (inFlight == 8) firstBatchReady.complete(Unit)
                         firstBatchReady.await()
                         """{"r":"ok","data":{"points":[]}}"""
                     } finally {
                         active.decrementAndGet()
                     }
                 }
-            val routes = (40..43).map { StationRoute(Transport.BUS, it.toString()) }
+            val routes = (40..47).map { StationRoute(Transport.BUS, it.toString()) }
             val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
             try {
                 withTimeout(5_000) { loadTimetable(api, store, 701, routes, now) }
-                assertEquals(8, total.get())
+                assertEquals(16, total.get())
             } finally {
                 api.close()
             }

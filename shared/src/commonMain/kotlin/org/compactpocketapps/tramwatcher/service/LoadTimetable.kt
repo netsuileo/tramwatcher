@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-private const val MAX_CONCURRENT_SCHEDULE_REQUESTS = 4
+private const val MAX_CONCURRENT_SCHEDULE_REQUESTS = 8
 
 internal suspend fun loadTimetable(
     api: PortalApi,
@@ -70,9 +70,8 @@ private suspend fun fetchSchedules(
         store.removeTimetablesBefore(dates.first())
         val semaphore = Semaphore(MAX_CONCURRENT_SCHEDULE_REQUESTS)
         // The schedule endpoint identifies routes by type and number, not portal ID.
-        val scheduleRoutes = routes.distinctBy { it.type to it.number }
         val requests =
-            scheduleRoutes.flatMap { route ->
+            routes.distinctBy { [type, number] -> type to number }.flatMap { route ->
                 dates.map { date ->
                     val key = ScheduleKey(stationId, route, date)
                     async { loadSchedule(api, store, key, now, semaphore) }
