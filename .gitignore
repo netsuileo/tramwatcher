@@ -1,6 +1,3 @@
-# Local handoff notes
-CONTEXT.md
-
 # Gradle and Kotlin build outputs
 .gradle/
 .kotlin/
