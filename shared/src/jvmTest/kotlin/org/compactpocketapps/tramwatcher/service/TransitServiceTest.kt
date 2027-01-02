@@ -243,13 +243,8 @@ class TransitServiceTest {
             val station = Station("701", "Вонсовского")
             try {
                 val routes = assertIs<LoadState.Ready<List<StationRoute>>>(service.routes(station)).data
-                val [departures, incomplete] =
-                    assertIs<LoadState.Ready<Timetable>>(
-                        service.schedule(
-                            station,
-                            routes,
-                        ),
-                    ).data
+                val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
+                val [departures, incomplete] = loadTimetable(api, store, station.id.toInt(), routes, now)
                 assertFalse(incomplete)
                 assertEquals(listOf(Departure("Bus 42", null, "15:00")), departures)
             } finally {
