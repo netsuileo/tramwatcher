@@ -21,19 +21,24 @@ import org.compactpocketapps.tramwatcher.model.Station
 internal fun StationSubtitle(station: Station) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(station.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        station.compassDegrees?.let { bearing ->
-            val icon =
-                when (bearing) {
-                    45 -> Icons.Filled.NorthEast
-                    90 -> Icons.Filled.East
-                    135 -> Icons.Filled.SouthEast
-                    180 -> Icons.Filled.South
-                    225 -> Icons.Filled.SouthWest
-                    270 -> Icons.Filled.West
-                    315 -> Icons.Filled.NorthWest
-                    else -> Icons.Filled.North
-                }
-            Icon(icon, contentDescription = "$bearing°")
-        }
+        StationDirectionIcon(station)
+    }
+}
+
+@Composable
+internal fun StationDirectionIcon(station: Station) {
+    station.compassDegrees?.let { bearing ->
+        val icon =
+            when (bearing) {
+                45 -> Icons.Filled.NorthEast
+                90 -> Icons.Filled.East
+                135 -> Icons.Filled.SouthEast
+                180 -> Icons.Filled.South
+                225 -> Icons.Filled.SouthWest
+                270 -> Icons.Filled.West
+                315 -> Icons.Filled.NorthWest
+                else -> Icons.Filled.North
+            }
+        Icon(icon, contentDescription = "$bearing°")
     }
 }

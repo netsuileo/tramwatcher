@@ -24,6 +24,7 @@ Choose the package for your device from [GitHub Releases](https://github.com/net
 - Search by name or stop ID. Stops with the same name can serve different directions. Check the ID, compass direction, and arrow before choosing one.
 - Tap the star to save a stop. Favorites are grouped into trams and buses. Trolleybus routes appear under the bus icon but keep their own labels in the departure list.
 - **Live predictions** show the minutes remaining and the expected time in Yekaterinburg. Tap refresh to get a new estimate. The minutes do not count down automatically.
+- Tap a live prediction to see the stops for that journey. Or tap the route numbers above the predictions to expand the list and choose a route. Tap any stop along the route to open its departures.
 - **Scheduled departures** covers the next 24 hours, including overnight services. Only explicit departure times are shown, not service intervals.
 
 | Favorites | Tram departures | Bus departures |

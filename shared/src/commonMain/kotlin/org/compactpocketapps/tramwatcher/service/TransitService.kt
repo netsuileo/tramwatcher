@@ -1,6 +1,7 @@
 package org.compactpocketapps.tramwatcher.service
 
 import kotlinx.io.IOException
+import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.api.PortalApi
 import org.compactpocketapps.tramwatcher.api.PortalApiException
 import org.compactpocketapps.tramwatcher.api.StationRouteResponse
@@ -8,9 +9,9 @@ import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationCatalog
 import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Subroute
 import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.model.Transport
-import org.compactpocketapps.tramwatcher.storage.StationStore
 import kotlin.time.Clock
 
 internal sealed interface LoadState<out T> {
@@ -26,7 +27,7 @@ internal sealed interface LoadState<out T> {
 }
 
 internal class TransitService(
-    private val store: StationStore,
+    private val store: TransitStore,
     private val api: PortalApi = PortalApi(),
 ) {
     suspend fun loadCatalog(): LoadState<StationCatalog> =
@@ -45,6 +46,11 @@ internal class TransitService(
         load {
             val stationId = station.id.toInt()
             store.readRoutes(stationId) ?: downloadRoutes(stationId)
+        }
+
+    suspend fun subroutes(routeId: Int): LoadState<List<Subroute>> =
+        load {
+            store.readSubroutes(routeId) ?: api.getRouteById(routeId).also { store.saveSubroutes(routeId, it) }
         }
 
     suspend fun schedule(
@@ -83,6 +89,6 @@ internal class TransitService(
 
 internal fun stationRoutesFrom(routes: List<StationRouteResponse>): List<StationRoute> =
     routes
-        .map { [number, routeTypeId] ->
-            StationRoute(Transport.forRoute(number, routeTypeId), number)
+        .map { [number, routeTypeId, id, name] ->
+            StationRoute(Transport.forRoute(number, routeTypeId), number, id, name)
         }.distinct()

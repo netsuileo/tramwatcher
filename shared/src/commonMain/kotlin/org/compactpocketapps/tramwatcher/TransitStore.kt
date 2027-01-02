@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher.storage
+package org.compactpocketapps.tramwatcher
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -18,6 +18,7 @@ import org.compactpocketapps.tramwatcher.model.ScheduleKey
 import org.compactpocketapps.tramwatcher.model.ScheduledDeparture
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Subroute
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -50,13 +51,14 @@ private val cacheLifetime = 24.hours
 
 private fun Instant.isFreshAt(now: Instant): Boolean = this <= now && now - this < cacheLifetime
 
-internal class StationStore(
+internal class TransitStore(
     dataDirectory: String,
     cacheDirectory: String,
 ) {
     private val favoritesFile = Path(dataDirectory, "favorites.json")
     private val catalogFile = Path(cacheDirectory, "catalog.json")
     private val routesDirectory = Path(cacheDirectory, "routes")
+    private val subroutesDirectory = Path(cacheDirectory, "subroutes")
     private val timetablesDirectory = Path(cacheDirectory, "timetables")
     private val cleanupLock = Mutex()
     private var cleanedBefore: LocalDate? = null
@@ -65,7 +67,7 @@ internal class StationStore(
         withContext(Dispatchers.IO) {
             val cutoff = now - cacheLifetime
             deleteIfExpired(catalogFile, cutoff)
-            for (file in cacheFiles(routesDirectory)) {
+            for (file in cacheFiles(routesDirectory) + cacheFiles(subroutesDirectory)) {
                 if (file.name.removeSuffix(".json").toIntOrNull() != null) deleteIfExpired(file, cutoff)
             }
             for (file in cacheFiles(timetablesDirectory)) {
@@ -117,6 +119,20 @@ internal class StationStore(
         fetchedAt: Instant = Clock.System.now(),
     ) {
         writeCache(Path(routesDirectory, "$stationId.json"), CachedList(fetchedAt, routes))
+    }
+
+    suspend fun readSubroutes(
+        routeId: Int,
+        now: Instant = Clock.System.now(),
+    ): List<Subroute>? = readCachedList<Subroute>(Path(subroutesDirectory, "$routeId.json"), now)?.ifEmpty { null }
+
+    suspend fun saveSubroutes(
+        routeId: Int,
+        subroutes: List<Subroute>,
+        fetchedAt: Instant = Clock.System.now(),
+    ) {
+        if (subroutes.isEmpty()) return
+        writeCache(Path(subroutesDirectory, "$routeId.json"), CachedList(fetchedAt, subroutes))
     }
 
     suspend fun readTimetable(

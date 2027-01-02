@@ -25,6 +25,8 @@ private fun StationForecastResponse.toDeparture(receivedAt: Instant): Departure?
     return Departure(
         route = routeLabel(transport, routeNumber),
         destination = destination,
+        routeId = routeId,
+        subrouteId = subrouteId,
         time = "${remainingTime(secondsUntilArrival)} · ${arrival.cityTime()}",
     )
 }

@@ -5,7 +5,6 @@
 - [ ] Separate predictions, schedules and intervals into three separate tabs
 - [ ] Refactor "Timetable" module so it is more readable
 - [ ] Improve concurrency during data fetching
-- [ ] Make it possible to click on prediction, see the route of the tram/bus and open predictions on click on the stop in this route
 - [ ] Add application tabs "Favorite stops", "Nearby stops" and "Settings".
 - [ ] Implement Nearby stops
 - [ ] Implement route view to see what stop a certain tram or bus approaches
@@ -19,5 +18,6 @@
 - [ ] Add Windows installer build
 
 ## Completed
+- [x] Open routes from live predictions or the expandable route list, and tap a stop to see its departures
 - [x] Initial release
 - [x] Implement prototype functionality

@@ -6,6 +6,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RouteHeadersTest {
+    private fun routeNumbersByHeader(routes: List<StationRoute>) = routesByHeader(routes).mapValues { it.value.map(StationRoute::number) }
+
+    @Test
+    fun keepsSeparateRoutesWithTheSameNumberSelectable() {
+        val routes = listOf(StationRoute(Transport.BUS, "65", 443), StationRoute(Transport.BUS, "65", 444))
+        assertEquals(routes, routesByHeader(routes)[Transport.BUS])
+    }
+
     @Test
     fun groupsTrolleybusesWithBusesAndSortsEachHeaderNumerically() {
         val routes =

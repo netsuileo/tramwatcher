@@ -12,6 +12,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
+import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.api.PortalApi
 import org.compactpocketapps.tramwatcher.api.PortalApiException
 import org.compactpocketapps.tramwatcher.api.StationScheduleResponse
@@ -21,7 +22,6 @@ import org.compactpocketapps.tramwatcher.model.ScheduledDeparture
 import org.compactpocketapps.tramwatcher.model.StationRoute
 import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.model.Transport
-import org.compactpocketapps.tramwatcher.storage.StationStore
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -32,7 +32,7 @@ private const val MAX_CONCURRENT_SCHEDULE_REQUESTS = 4
 
 internal suspend fun loadTimetable(
     api: PortalApi,
-    store: StationStore,
+    store: TransitStore,
     stationId: Int,
     routes: List<StationRoute>,
     now: Instant,
@@ -58,7 +58,7 @@ internal suspend fun loadTimetable(
 
 private suspend fun fetchSchedules(
     api: PortalApi,
-    store: StationStore,
+    store: TransitStore,
     stationId: Int,
     routes: List<StationRoute>,
     now: Instant,
@@ -67,8 +67,10 @@ private suspend fun fetchSchedules(
         val dates = serviceDates(now)
         store.removeTimetablesBefore(dates.first())
         val semaphore = Semaphore(MAX_CONCURRENT_SCHEDULE_REQUESTS)
+        // The schedule endpoint identifies routes by type and number, not portal ID.
+        val scheduleRoutes = routes.distinctBy { it.type to it.number }
         val requests =
-            routes.flatMap { route ->
+            scheduleRoutes.flatMap { route ->
                 dates.map { date ->
                     val key = ScheduleKey(stationId, route, date)
                     async { loadSchedule(api, store, key, now, semaphore) }
@@ -89,7 +91,7 @@ private fun serviceDates(now: Instant): List<LocalDate> {
 
 private suspend fun loadSchedule(
     api: PortalApi,
-    store: StationStore,
+    store: TransitStore,
     key: ScheduleKey,
     now: Instant,
     semaphore: Semaphore,

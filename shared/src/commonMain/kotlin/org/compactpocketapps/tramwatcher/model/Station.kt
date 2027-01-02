@@ -22,13 +22,11 @@ internal data class Station(
     @Transient
     val isTramStop = id.toInt() >= 10_000
 
+    val compassPoint: String?
+        get() = direction?.let { compassPoints[compassSector(it)] }
+
     @Transient
-    val subtitle =
-        if (direction == null) {
-            "#$id"
-        } else {
-            "#$id ${compassPoints[compassSector(direction)]}"
-        }
+    val subtitle = compassPoint?.let { "#$id $it" } ?: "#$id"
 
     val compassDegrees: Int?
         get() = direction?.let { compassSector(it) * DEGREES_PER_SECTOR }

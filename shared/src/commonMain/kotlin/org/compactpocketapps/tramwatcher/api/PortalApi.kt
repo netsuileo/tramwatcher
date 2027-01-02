@@ -11,6 +11,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.model.Subroute
 import kotlin.random.Random
 
 private const val PORTAL_CLIENT_TYPE = 26
@@ -35,7 +36,17 @@ internal class PortalApi(
             request<List<StationResponse>>("getStations.php", "a station list") {
                 put("q", query.trim())
             }
-        return stations.map { [id, name, direction] -> Station(id.toString(), name, direction?.mod(360)) }
+        return stations.map { it.toStation() }
+    }
+
+    suspend fun getRouteById(routeId: Int): List<Subroute> {
+        val route =
+            request<RouteResponse>("getRouteById.php", "a route with subroutes") {
+                put("id", routeId)
+            }
+        return route.subroutes.map { [id, name, isMain, stations] ->
+            Subroute(id, name, isMain, stations.map { it.toStation() })
+        }
     }
 
     suspend fun getStationRoutes(stationId: Int): List<StationRouteResponse> =
@@ -119,6 +130,21 @@ private data class StationResponse(
     val id: Int,
     val name: String,
     val direction: Int? = null,
+) {
+    fun toStation(): Station = Station(id.toString(), name, direction?.mod(360))
+}
+
+@Serializable
+private data class RouteResponse(
+    val subroutes: List<SubrouteResponse>,
+)
+
+@Serializable
+private data class SubrouteResponse(
+    val id: Int,
+    val name: String,
+    val isMain: Boolean,
+    val stations: List<StationResponse>,
 )
 
 internal class PortalApiException(

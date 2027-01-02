@@ -11,6 +11,8 @@ import kotlinx.serialization.json.intOrNull
 internal data class StationRouteResponse(
     @Serializable(with = RouteNumberSerializer::class) val number: String,
     val routeTypeId: Int,
+    val id: Int? = null,
+    val name: String? = null,
 )
 
 @Serializable
@@ -19,6 +21,8 @@ internal data class StationForecastResponse(
     @Serializable(with = RouteNumberSerializer::class) val routeNumber: String? = null,
     val arrivalTimeInSec: Int? = null,
     val whereGo: String? = null,
+    val routeId: Int? = null,
+    val subrouteId: Int? = null,
 )
 
 @Serializable

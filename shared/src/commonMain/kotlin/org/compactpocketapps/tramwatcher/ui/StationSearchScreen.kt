@@ -7,8 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -23,19 +21,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarState
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopSearchBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import kotlinx.coroutines.launch
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationCatalog
 import org.compactpocketapps.tramwatcher.service.LoadState
@@ -43,31 +36,21 @@ import org.compactpocketapps.tramwatcher.service.LoadState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StationSearchScreen(
-    searchText: TextFieldState,
-    searchBarState: SearchBarState,
-    catalog: LoadState<StationCatalog>,
-    searchListState: LazyListState,
-    favorites: Map<String, Station>,
-    favoriteListState: LazyListState,
-    onRetryCatalog: () -> Unit,
-    onFavoriteChange: (Station, Boolean) -> Unit,
+    search: SearchState,
+    favorites: FavoritesState,
     onStationSelected: (Station) -> Unit,
 ) {
-    val expanded = searchBarState.currentValue == SearchBarValue.Expanded
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(expanded) {
-        if (!expanded) searchText.clearText()
-    }
+    val expanded = search.expanded
 
     val inputField: @Composable () -> Unit = {
         SearchBarDefaults.InputField(
-            textFieldState = searchText,
-            searchBarState = searchBarState,
-            onSearch = { onRetryCatalog() },
+            textFieldState = search.input,
+            searchBarState = search.bar,
+            onSearch = { search.retryCatalog() },
             placeholder = { Text("Search stops") },
             leadingIcon = {
                 if (expanded) {
-                    IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
+                    IconButton(onClick = search::collapse) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
                     }
                 } else {
@@ -75,8 +58,8 @@ internal fun StationSearchScreen(
                 }
             },
             trailingIcon = {
-                if (searchText.text.isNotEmpty()) {
-                    IconButton(onClick = { searchText.clearText() }) {
+                if (search.query.isNotEmpty()) {
+                    IconButton(onClick = search::clear) {
                         Icon(Icons.Filled.Close, contentDescription = "Clear search")
                     }
                 }
@@ -84,14 +67,14 @@ internal fun StationSearchScreen(
         )
     }
 
-    ScreenScaffold(topBar = { TopSearchBar(state = searchBarState, inputField = inputField) }) { modifier ->
-        if (!expanded) {
-            FavoriteStations(favorites.values, favoriteListState, onStationSelected, modifier)
+    ScreenScaffold(topBar = { TopSearchBar(state = search.bar, inputField = inputField) }) { modifier ->
+        if (!expanded && favorites.loaded) {
+            FavoriteStations(favorites.stations.values, search.favoritesList, onStationSelected, modifier)
         }
     }
 
-    ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
-        when (catalog) {
+    ExpandedFullScreenSearchBar(state = search.bar, inputField = inputField) {
+        when (val catalog = search.catalog) {
             LoadState.Loading -> {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -99,18 +82,18 @@ internal fun StationSearchScreen(
             is LoadState.Error -> {
                 ListItem(
                     headlineContent = { Text(catalog.message, color = MaterialTheme.colorScheme.error) },
-                    trailingContent = { TextButton(onClick = onRetryCatalog) { Text("Retry") } },
+                    trailingContent = { TextButton(onClick = search::retryCatalog) { Text("Retry") } },
                 )
             }
 
             is LoadState.Ready -> {
                 SearchResults(
                     catalog = catalog.data,
-                    query = searchText.text.toString().trim(),
-                    listState = searchListState,
+                    query = search.query.trim(),
+                    listState = search.resultsList,
                     onStationSelected = onStationSelected,
                 ) { station ->
-                    FavoriteButton(station.id in favorites) { onFavoriteChange(station, it) }
+                    FavoriteButton(station, favorites)
                 }
             }
         }
@@ -187,7 +170,7 @@ private fun SearchResults(
 }
 
 @Composable
-private fun StationListItem(
+internal fun StationListItem(
     station: Station,
     onStationSelected: (Station) -> Unit,
     leadingContent: (@Composable () -> Unit)? = null,

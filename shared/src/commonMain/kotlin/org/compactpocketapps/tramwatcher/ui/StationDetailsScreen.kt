@@ -1,10 +1,11 @@
 package org.compactpocketapps.tramwatcher.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -22,18 +23,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
-import org.compactpocketapps.tramwatcher.model.StationRoute
 import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.service.LoadState
 import org.compactpocketapps.tramwatcher.service.TransitService
@@ -44,72 +40,82 @@ private val BusGreen = Color(0xFF21663C)
 internal fun StationDetailsScreen(
     service: TransitService,
     station: Station,
-    isFavorite: Boolean,
-    onFavoriteChange: (Boolean) -> Unit,
+    favorites: FavoritesState,
+    onRouteSelected: (RouteSelection) -> Unit,
     onBack: () -> Unit,
 ) {
-    var refreshCount by remember { mutableIntStateOf(0) }
-    var routes by remember(station.id, refreshCount) {
-        mutableStateOf<LoadState<List<StationRoute>>>(LoadState.Loading)
-    }
-    var predictions by remember(station.id, refreshCount) {
-        mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading)
-    }
-    var schedule by remember(station.id, refreshCount) {
-        mutableStateOf<LoadState<Timetable>>(LoadState.Loading)
-    }
-
-    LaunchedEffect(station.id, refreshCount) {
-        predictions = service.predictions(station)
-    }
-    LaunchedEffect(station.id, refreshCount) {
-        val routeResult = service.routes(station)
-        routes = routeResult
-        schedule =
-            when (routeResult) {
-                is LoadState.Ready -> service.schedule(station, routeResult.data)
-                is LoadState.Error -> routeResult
-                LoadState.Loading -> LoadState.Loading
-            }
-    }
+    val state = rememberStationDetailsState(service, station)
+    val listState = rememberLazyListState()
+    // Measuring a partial list would clamp a restored position to the loading rows.
+    val restoringScroll =
+        remember(state) {
+            listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0
+        }
 
     ScreenScaffold(
         topBar = {
             StationDetailsHeader(
                 station = station,
-                isFavorite = isFavorite,
-                onFavoriteChange = onFavoriteChange,
+                favorites = favorites,
                 onBack = onBack,
-                refreshEnabled = predictions != LoadState.Loading && routes != LoadState.Loading,
-                onRefresh = { refreshCount++ },
+                refreshEnabled = state.refreshEnabled,
+                onRefresh = state::refresh,
             )
         },
     ) { contentModifier ->
-        LazyColumn(contentModifier) {
-            sectionContent(routes) { routeHeaders(it) }
-            livePredictions(predictions)
-            scheduledDepartures(schedule)
+        if (restoringScroll && !state.sectionsLoaded) {
+            Column(contentModifier) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            return@ScreenScaffold
+        }
+        LazyColumn(contentModifier, state = listState) {
+            sectionContent(state.routes) { list ->
+                routeHeaders(list, state.expandedHeader, onRouteSelected, state::expandHeader)
+            }
+            livePredictions(state.predictions, onRouteSelected)
+            scheduledDepartures(state.schedule)
         }
     }
 }
 
-private fun LazyListScope.livePredictions(predictions: LoadState<List<Departure>>) {
-    item { SectionHeader("Live predictions", Icons.Filled.Sensors) }
+private fun LazyListScope.livePredictions(
+    predictions: LoadState<List<Departure>>,
+    onRouteSelected: (RouteSelection) -> Unit,
+) {
+    item(key = "predictions") { SectionHeader("Live predictions", Icons.Filled.Sensors) }
     sectionContent(predictions) { departures ->
         if (departures.isEmpty()) item { MessageItem("No live predictions available right now.") }
-        items(departures) { DepartureItem(it) }
+        items(departures.size, key = { "prediction:$it" }) { index ->
+            val departure = departures[index]
+            val id = departure.routeId
+            val modifier =
+                if (id == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(role = Role.Button) {
+                        onRouteSelected(
+                            RouteSelection(
+                                id,
+                                departure.route,
+                                departure.subrouteId,
+                                fromPrediction = true,
+                            ),
+                        )
+                    }
+                }
+            DepartureItem(departure, modifier)
+        }
     }
 }
 
 private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
-    item { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
+    item(key = "schedule") { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
     sectionContent(schedule) { [departures, incomplete] ->
         if (incomplete) {
             item { MessageItem("Some timetable data is unavailable.") }
         } else if (departures.isEmpty()) {
             item { MessageItem("No scheduled departures in the next 24 hours.") }
         }
-        items(departures) { DepartureItem(it) }
+        items(departures.size, key = { "scheduled:$it" }) { DepartureItem(departures[it]) }
     }
 }
 
@@ -135,9 +141,13 @@ private fun MessageItem(message: String) {
 }
 
 @Composable
-private fun DepartureItem(departure: Departure) {
+private fun DepartureItem(
+    departure: Departure,
+    modifier: Modifier = Modifier,
+) {
     val [route, destination, time] = departure
     ListItem(
+        modifier = modifier,
         headlineContent = { Text(route) },
         supportingContent = destination?.let { { Text(it) } },
         trailingContent = { Text(time, style = MaterialTheme.typography.bodyLarge) },
@@ -148,8 +158,7 @@ private fun DepartureItem(departure: Departure) {
 @Composable
 private fun StationDetailsHeader(
     station: Station,
-    isFavorite: Boolean,
-    onFavoriteChange: (Boolean) -> Unit,
+    favorites: FavoritesState,
     onBack: () -> Unit,
     refreshEnabled: Boolean,
     onRefresh: () -> Unit,
@@ -166,20 +175,20 @@ private fun StationDetailsHeader(
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to stops")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
         },
         actions = {
             IconButton(onClick = onRefresh, enabled = refreshEnabled) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Refresh departures")
             }
-            FavoriteButton(isFavorite, onFavoriteChange)
+            FavoriteButton(station, favorites)
         },
     )
 }
 
 @Composable
-private fun tramwatcherTopAppBarColors(isTramStop: Boolean): TopAppBarColors {
+internal fun tramwatcherTopAppBarColors(isTramStop: Boolean): TopAppBarColors {
     val background = if (isTramStop) MaterialTheme.colorScheme.primary else BusGreen
     return TopAppBarDefaults.topAppBarColors(
         containerColor = background,

@@ -1,4 +1,4 @@
-package org.compactpocketapps.tramwatcher.storage
+package org.compactpocketapps.tramwatcher
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -6,6 +6,7 @@ import org.compactpocketapps.tramwatcher.model.ScheduleKey
 import org.compactpocketapps.tramwatcher.model.ScheduledDeparture
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationRoute
+import org.compactpocketapps.tramwatcher.model.Subroute
 import org.compactpocketapps.tramwatcher.model.Transport
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -18,7 +19,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-class StationStoreTest {
+class TransitStoreTest {
     private val stops = listOf(Station("701", "Вонсовского", 209), Station("702", "Вонсовского"))
 
     @Test
@@ -26,7 +27,7 @@ class StationStoreTest {
         runBlocking {
             val directory = createTempDirectory().toFile()
 
-            fun reopen() = StationStore(directory.path, directory.path)
+            fun reopen() = TransitStore(directory.path, directory.path)
             val now = Instant.parse("2026-12-29T19:30:00Z")
             val expired = now - 24.hours
             val fresh = expired + 1.seconds
@@ -69,7 +70,7 @@ class StationStoreTest {
     fun expiresRoutesAndTimetablesAt24HoursAndIgnoresCorruption() =
         runBlocking {
             val directory = createTempDirectory().toFile()
-            val store = StationStore(directory.path, directory.path)
+            val store = TransitStore(directory.path, directory.path)
             val now = Instant.parse("2026-12-29T04:00:00Z")
             val route = StationRoute(Transport.BUS, "42А/1")
             val key = ScheduleKey(701, route, LocalDate(2026, 12, 29))
@@ -99,10 +100,50 @@ class StationStoreTest {
         }
 
     @Test
+    fun expiresAndCleansSubroutesByRouteIdAt24Hours() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
+            val store = TransitStore(directory.path, directory.path)
+            val fetchedAt = Instant.parse("2026-12-29T04:00:00Z")
+            val expiresAt = fetchedAt + 24.hours
+            val variants = listOf(Subroute(9, "Short", false, stops))
+            try {
+                store.saveSubroutes(81, variants, fetchedAt)
+                store.saveSubroutes(82, variants, fetchedAt + 1.seconds)
+                val restarted = TransitStore(directory.path, directory.path)
+                assertEquals(variants, restarted.readSubroutes(81, expiresAt - 1.seconds))
+                assertNull(restarted.readSubroutes(81, expiresAt))
+                restarted.removeExpiredCaches(expiresAt)
+                assertFalse(directory.resolve("subroutes/81.json").exists())
+                assertEquals(variants, restarted.readSubroutes(82, expiresAt))
+            } finally {
+                directory.deleteRecursively()
+            }
+        }
+
+    @Test
+    fun skipsEmptySubroutesAndIgnoresLegacyEmptyEntries() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
+            val store = TransitStore(directory.path, directory.path)
+            val now = Instant.parse("2026-12-29T04:00:00Z")
+            val file = directory.resolve("subroutes/81.json")
+            try {
+                store.saveSubroutes(81, emptyList(), now)
+                assertFalse(file.exists())
+                file.parentFile.mkdirs()
+                file.writeText("""{"fetchedAt":"$now","items":[]}""")
+                assertNull(store.readSubroutes(81, now))
+            } finally {
+                directory.deleteRecursively()
+            }
+        }
+
+    @Test
     fun removesOnlyServiceDaysBeforeTheCutoff() =
         runBlocking {
             val directory = createTempDirectory().toFile()
-            val store = StationStore(directory.path, directory.path)
+            val store = TransitStore(directory.path, directory.path)
             val now = Instant.parse("2026-12-29T19:00:00Z")
             val route = StationRoute(Transport.TRAM, "7")
             val yesterday = ScheduleKey(15816, route, LocalDate(2026, 12, 29))
@@ -125,7 +166,7 @@ class StationStoreTest {
         runBlocking {
             val directory = createTempDirectory().toFile()
 
-            fun reopen() = StationStore(File(directory, "data").path, File(directory, "cache").path)
+            fun reopen() = TransitStore(File(directory, "data").path, File(directory, "cache").path)
             try {
                 val now = Instant.parse("2026-12-29T18:00:00Z")
                 val store = reopen()

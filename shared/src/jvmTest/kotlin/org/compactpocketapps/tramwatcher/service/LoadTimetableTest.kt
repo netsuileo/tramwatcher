@@ -6,11 +6,11 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.jsonPrimitive
+import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.api.StationRouteResponse
 import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.StationRoute
 import org.compactpocketapps.tramwatcher.model.Transport
-import org.compactpocketapps.tramwatcher.storage.StationStore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
@@ -21,13 +21,34 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class LoadTimetableTest {
-    private fun withStore(test: suspend (StationStore) -> Unit) =
+    private fun withStore(test: suspend (TransitStore) -> Unit) =
         runBlocking {
             val directory = createTempDirectory().toFile()
             try {
-                test(StationStore(directory.path, directory.path))
+                test(TransitStore(directory.path, directory.path))
             } finally {
                 directory.deleteRecursively()
+            }
+        }
+
+    @Test
+    fun requestsOneSchedulePerDayForRoutesSharingTypeAndNumber() =
+        withStore { store ->
+            val requests = AtomicInteger()
+            val api =
+                portal { _, _ ->
+                    requests.incrementAndGet()
+                    """{"r":"ok","data":{"points":[{"time":"15:00"}]}}"""
+                }
+            val routes = stationRoutesFrom(listOf(StationRouteResponse("42", 1, 81), StationRouteResponse("42", 1, 82)))
+            val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
+            try {
+                assertEquals(listOf(81, 82), routes.map { it.id })
+                val timetable = loadTimetable(api, store, 701, routes, now)
+                assertEquals(2, requests.get())
+                assertEquals("15:00", timetable.departures.single().time)
+            } finally {
+                api.close()
             }
         }
 
@@ -177,7 +198,14 @@ class LoadTimetableTest {
                 }
             try {
                 val routes = stationRoutesFrom(listOf(StationRouteResponse("42", 9), StationRouteResponse("39", 9)))
-                val [departures, incomplete] = loadTimetable(api, store, 701, routes, Instant.parse("2026-12-29T18:30:00Z"))
+                val [departures, incomplete] =
+                    loadTimetable(
+                        api,
+                        store,
+                        701,
+                        routes,
+                        Instant.parse("2026-12-29T18:30:00Z"),
+                    )
                 assertTrue(incomplete)
                 assertEquals(
                     listOf(
