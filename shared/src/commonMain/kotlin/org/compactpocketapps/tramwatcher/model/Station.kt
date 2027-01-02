@@ -6,6 +6,7 @@ import kotlin.math.roundToInt
 
 private const val DEGREES_PER_SECTOR = 45
 private val compassPoints = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+private val compassNames = listOf("North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest")
 
 private fun compassSector(degrees: Int): Int {
     val sector = (degrees.toDouble() / DEGREES_PER_SECTOR).roundToInt()
@@ -26,7 +27,7 @@ internal data class Station(
         get() = direction?.let { compassPoints[compassSector(it)] }
 
     @Transient
-    val subtitle = compassPoint?.let { "#$id $it" } ?: "#$id"
+    val subtitle = direction?.let { "${compassNames[compassSector(it)]} · #$id" } ?: "#$id"
 
     val compassDegrees: Int?
         get() = direction?.let { compassSector(it) * DEGREES_PER_SECTOR }
@@ -43,8 +44,6 @@ internal class StationCatalog(
 
     fun search(query: String): List<Station> {
         val text = query.trim()
-        return stops.filter { [id, name] ->
-            name.contains(text, ignoreCase = true) || id.contains(text)
-        }
+        return stops.filter { it.name.contains(text, ignoreCase = true) }
     }
 }

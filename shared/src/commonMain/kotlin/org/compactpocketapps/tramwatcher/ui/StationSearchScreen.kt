@@ -173,12 +173,19 @@ private fun SearchResults(
 internal fun StationListItem(
     station: Station,
     onStationSelected: (Station) -> Unit,
+    selected: Boolean = false,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = Modifier.clickable(role = Role.Button) { onStationSelected(station) },
         leadingContent = leadingContent,
+        overlineContent =
+            if (selected) {
+                { Text("Selected stop") }
+            } else {
+                null
+            },
         headlineContent = { Text(station.name) },
         supportingContent = { StationSubtitle(station) },
         trailingContent = trailingContent,

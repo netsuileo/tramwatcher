@@ -20,8 +20,8 @@ import org.compactpocketapps.tramwatcher.model.Station
 @Composable
 internal fun StationSubtitle(station: Station) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(station.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         StationDirectionIcon(station)
+        Text(station.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

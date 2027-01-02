@@ -36,12 +36,11 @@ internal data class RouteSelection(
     val routeId: Int,
     val label: String,
     val subrouteId: Int? = null,
-    val fromPrediction: Boolean = false,
 ) {
     fun splitIndex(
         stations: List<Station>,
         stationId: String,
-    ): Int = if (fromPrediction) stations.indexOfFirst { it.id == stationId } else -1
+    ): Int = stations.indexOfFirst { it.id == stationId }
 
     fun resolve(
         subroutes: List<Subroute>,
@@ -131,7 +130,7 @@ internal fun RouteScreen(
                                 onStationSelected,
                                 state::togglePrevious,
                             )
-                            item { StationListItem(stops[index], onStationSelected) }
+                            item { StationListItem(stops[index], onStationSelected, selected = true) }
                             stopSection(
                                 "Next stops",
                                 stops.drop(index + 1),

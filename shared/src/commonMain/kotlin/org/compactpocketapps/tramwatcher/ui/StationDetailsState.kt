@@ -10,11 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationRoute
 import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.service.LoadState
+import org.compactpocketapps.tramwatcher.service.Predictions
 import org.compactpocketapps.tramwatcher.service.TransitService
 
 @Composable
@@ -25,11 +25,11 @@ internal fun rememberStationDetailsState(
     val expandedHeader = rememberSaveable { mutableStateOf<String?>(null) }
     val refreshCount = remember { mutableIntStateOf(0) }
     val state =
-        remember(station.id, refreshCount.intValue) {
+        remember(station.id) {
             StationDetailsState(expandedHeader, refreshCount)
         }
-    LaunchedEffect(state) { state.loadPredictions(service, station) }
-    LaunchedEffect(state) { state.loadRoutesAndSchedule(service, station) }
+    LaunchedEffect(state, refreshCount.intValue) { state.loadPredictions(service, station) }
+    LaunchedEffect(state, refreshCount.intValue) { state.loadRoutesAndSchedule(service, station) }
     return state
 }
 
@@ -41,7 +41,11 @@ internal class StationDetailsState(
         private set
     var routes by mutableStateOf<LoadState<List<StationRoute>>>(LoadState.Loading)
         private set
-    var predictions by mutableStateOf<LoadState<List<Departure>>>(LoadState.Loading)
+    var predictions by mutableStateOf<LoadState<Predictions>>(LoadState.Loading)
+        private set
+    var predictionRefreshFailed by mutableStateOf(false)
+        private set
+    var refreshing by mutableStateOf(false)
         private set
     var schedule by mutableStateOf<LoadState<Timetable>>(LoadState.Loading)
         private set
@@ -50,13 +54,14 @@ internal class StationDetailsState(
         get() = routes != LoadState.Loading && predictions != LoadState.Loading && schedule != LoadState.Loading
 
     val refreshEnabled: Boolean
-        get() = predictions != LoadState.Loading && routes != LoadState.Loading
+        get() = !refreshing && predictions != LoadState.Loading && routes != LoadState.Loading
 
     fun expandHeader(header: String?) {
         expandedHeader = header
     }
 
     fun refresh() {
+        refreshing = true
         refreshCount.intValue++
     }
 
@@ -64,7 +69,10 @@ internal class StationDetailsState(
         service: TransitService,
         station: Station,
     ) {
-        predictions = service.predictions(station)
+        val result = service.predictions(station)
+        predictionRefreshFailed = result is LoadState.Error && predictions is LoadState.Ready
+        if (!predictionRefreshFailed) predictions = result
+        refreshing = false
     }
 
     suspend fun loadRoutesAndSchedule(

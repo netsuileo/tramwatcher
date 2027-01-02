@@ -5,14 +5,49 @@ import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.runBlocking
 import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.model.Station
+import org.compactpocketapps.tramwatcher.service.LoadState
 import org.compactpocketapps.tramwatcher.service.TransitService
 import org.compactpocketapps.tramwatcher.service.portal
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class StationDetailsStateTest {
+    @Test
+    fun failedRefreshKeepsTheLastSuccessfulPredictionsUntilRecovery() =
+        runBlocking {
+            val directory = createTempDirectory().toFile()
+            var response = """{"r":"ok","data":[]}"""
+            val api = portal { _, _ -> response }
+            val service = TransitService(TransitStore(directory.path, directory.path), api)
+            val station = Station("12", "Stop")
+            val state = StationDetailsState(mutableStateOf(null), mutableIntStateOf(0))
+            try {
+                state.loadPredictions(service, station)
+                val original = state.predictions
+                assertIs<LoadState.Ready<*>>(original)
+                response = """{"r":"error"}"""
+                state.refresh()
+                assertTrue(state.refreshing)
+                assertSame(original, state.predictions)
+                state.loadPredictions(service, station)
+                assertFalse(state.refreshing)
+                assertTrue(state.predictionRefreshFailed)
+                assertSame(original, state.predictions)
+
+                response = """{"r":"ok","data":[]}"""
+                state.refresh()
+                state.loadPredictions(service, station)
+                assertFalse(state.predictionRefreshFailed)
+            } finally {
+                service.close()
+                directory.deleteRecursively()
+            }
+        }
+
     @Test
     fun restorationWaitsForBothLoadsInEitherOrderAndAcceptsErrors() =
         runBlocking {

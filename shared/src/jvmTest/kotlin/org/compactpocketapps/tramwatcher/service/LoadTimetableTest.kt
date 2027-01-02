@@ -125,7 +125,7 @@ class LoadTimetableTest {
                     val times =
                         when (val date = data.getValue("date").jsonPrimitive.content) {
                             "2026-12-29" -> listOf("23:59", "24:09", "24:15", "1.00:20:00")
-                            "2026-12-30" -> listOf("00:12", "00:15", "06:00")
+                            "2026-12-30" -> listOf("00:00", "00:12", "00:15", "06:00")
                             "2026-12-31" -> listOf("00:05", "00:10", "00:11")
                             else -> error("Unexpected service date: $date")
                         }
@@ -135,7 +135,14 @@ class LoadTimetableTest {
             val now = LocalDateTime(2026, 12, 30, 0, 10).toInstant(cityTimeZone)
             val routes = listOf(StationRoute(Transport.TRAM, "7"))
             try {
+                val beforeMidnight = LocalDateTime(2026, 12, 29, 23, 59).toInstant(cityTimeZone)
+                val overnight = loadTimetable(api, store, 15816, routes, beforeMidnight).departures
+                assertEquals(listOf("23:59", "00:00"), overnight.take(2).map { it.time })
+                assertFalse(overnight.first().tomorrow)
+                assertTrue(overnight.drop(1).all { it.tomorrow })
+
                 val [departures, incomplete] = loadTimetable(api, store, 15816, routes, now)
+                assertEquals(listOf(false, false, false, false, true, true), departures.map { it.tomorrow })
 
                 assertFalse(incomplete)
                 // Yesterday's 24:15 and today's 00:15 are the same trip. The last two are tomorrow.
@@ -209,9 +216,9 @@ class LoadTimetableTest {
                 assertTrue(incomplete)
                 assertEquals(
                     listOf(
-                        Departure("Bus 42", null, "00:05"),
-                        Departure("Bus 42", null, "00:15"),
-                        Departure("Bus 42", null, "00:40"),
+                        Departure("Bus 42", null, "00:05", tomorrow = true),
+                        Departure("Bus 42", null, "00:15", tomorrow = true),
+                        Departure("Bus 42", null, "00:40", tomorrow = true),
                     ),
                     departures,
                 )

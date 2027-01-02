@@ -15,7 +15,7 @@ class NavigationEntryTest {
     @Test
     fun restoresStopRouteStopHistoryWithIndependentStateKeys() {
         val origin = Station("5781", "Origin", 90)
-        val route = RouteSelection(443, "Bus 65", 4041, fromPrediction = true)
+        val route = RouteSelection(443, "Bus 65", 4041)
         val destination = Station("5782", "Destination")
         val removed = mutableListOf<Any>()
         val screens =

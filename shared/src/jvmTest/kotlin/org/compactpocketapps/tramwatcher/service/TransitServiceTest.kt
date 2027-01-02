@@ -114,7 +114,7 @@ class TransitServiceTest {
                 val expected = listOf(StationRoute(Transport.BUS, "42", 81, "Full"))
                 assertEquals(LoadState.Ready(expected), service.routes(station))
                 assertEquals(expected, store.readRoutes(701))
-                val predictions = assertIs<LoadState.Ready<List<Departure>>>(service.predictions(station)).data
+                val predictions = assertIs<LoadState.Ready<Predictions>>(service.predictions(station)).data.departures
                 assertEquals(81, predictions.single().routeId)
                 assertEquals(9, predictions.single().subrouteId)
             } finally {
@@ -124,7 +124,7 @@ class TransitServiceTest {
         }
 
     @Test
-    fun searchesOneCatalogByNameOrIdAndKeepsDistinctBoardingPoints() =
+    fun searchesOneCatalogByNameOnlyAndKeepsDistinctBoardingPoints() =
         runBlocking {
             var requests = 0
             val directory = createTempDirectory().toFile()
@@ -142,11 +142,12 @@ class TransitServiceTest {
                 )
             try {
                 val catalog = assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog()).data
-                assertEquals(listOf("701", "702"), catalog.search(" ВОНС ").map { it.id })
-                val station = catalog.search("701").single()
-                assertEquals(209, station.direction)
-                assertEquals("#701 SW", station.subtitle)
-                assertEquals("#702", catalog.search("702").single().subtitle)
+                val matches = catalog.search(" ВОНС ")
+                assertEquals(listOf("701", "702"), matches.map { it.id })
+                assertEquals(emptyList(), catalog.search("701"))
+                assertEquals(209, matches.first().direction)
+                assertEquals("Southwest · #701", matches.first().subtitle)
+                assertEquals("#702", matches.last().subtitle)
                 assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog())
                 assertEquals(1, requests)
                 directory.resolve("catalog.json").writeText("invalid json")
@@ -215,7 +216,7 @@ class TransitServiceTest {
                 assertEquals(4, scheduleRequests.get())
                 assertEquals(1, predictionRequests.get())
 
-                assertEquals(listOf(Departure("Bus 42", null, "14:00")), visit(15).departures)
+                assertEquals(listOf(Departure("Bus 42", null, "14:00", tomorrow = true)), visit(15).departures)
                 assertEquals(1, routeRequests.get())
                 assertEquals(4, scheduleRequests.get())
                 assertEquals(2, predictionRequests.get())

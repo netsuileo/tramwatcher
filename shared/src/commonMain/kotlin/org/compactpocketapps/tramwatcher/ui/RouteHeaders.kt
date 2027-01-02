@@ -6,11 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AirportShuttle
 import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Tram
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -28,17 +25,11 @@ internal fun LazyListScope.routeHeaders(
         val key = transport?.name ?: "Other"
         val expanded = expandedHeader == key
         item(key = key) {
-            SectionHeader(
+            ExpandableSectionHeader(
                 title = group.map { it.number }.distinct().joinToString(", "),
                 icon = routeIcon(transport),
-                modifier = Modifier.clickable(role = Role.Button) { onExpand(if (expanded) null else key) },
-                trailingContent = {
-                    if (expanded) {
-                        Icon(Icons.Filled.ExpandLess, contentDescription = "Collapse routes")
-                    } else {
-                        Icon(Icons.Filled.ExpandMore, contentDescription = "Expand routes")
-                    }
-                },
+                expanded = expanded,
+                onToggle = { onExpand(if (expanded) null else key) },
             )
         }
         if (expanded) {

@@ -5,7 +5,6 @@ import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.api.PortalApi
 import org.compactpocketapps.tramwatcher.api.PortalApiException
 import org.compactpocketapps.tramwatcher.api.StationRouteResponse
-import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationCatalog
 import org.compactpocketapps.tramwatcher.model.StationRoute
@@ -36,10 +35,11 @@ internal class TransitService(
             StationCatalog(stations)
         }
 
-    suspend fun predictions(station: Station): LoadState<List<Departure>> =
+    suspend fun predictions(station: Station): LoadState<Predictions> =
         load {
             val forecasts = api.getStationForecasts(station.id.toInt())
-            predictedDepartures(forecasts, Clock.System.now())
+            val receivedAt = Clock.System.now()
+            Predictions(predictedDepartures(forecasts, receivedAt), receivedAt.cityTime())
         }
 
     suspend fun routes(station: Station): LoadState<List<StationRoute>> =

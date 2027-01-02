@@ -1,7 +1,11 @@
 package org.compactpocketapps.tramwatcher.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,15 +27,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.service.LoadState
+import org.compactpocketapps.tramwatcher.service.Predictions
 import org.compactpocketapps.tramwatcher.service.TransitService
 
 private val BusGreen = Color(0xFF21663C)
@@ -46,6 +57,8 @@ internal fun StationDetailsScreen(
 ) {
     val state = rememberStationDetailsState(service, station)
     val listState = rememberLazyListState()
+    var predictionsExpanded by rememberSaveable { mutableStateOf(true) }
+    var scheduleExpanded by rememberSaveable { mutableStateOf(true) }
     // Measuring a partial list would clamp a restored position to the loading rows.
     val restoringScroll =
         remember(state) {
@@ -54,13 +67,18 @@ internal fun StationDetailsScreen(
 
     ScreenScaffold(
         topBar = {
-            StationDetailsHeader(
-                station = station,
-                favorites = favorites,
-                onBack = onBack,
-                refreshEnabled = state.refreshEnabled,
-                onRefresh = state::refresh,
-            )
+            Box {
+                StationDetailsHeader(
+                    station = station,
+                    favorites = favorites,
+                    onBack = onBack,
+                    refreshEnabled = state.refreshEnabled,
+                    onRefresh = state::refresh,
+                )
+                if (state.refreshing) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
+                }
+            }
         },
     ) { contentModifier ->
         if (restoringScroll && !state.sectionsLoaded) {
@@ -71,18 +89,43 @@ internal fun StationDetailsScreen(
             sectionContent(state.routes) { list ->
                 routeHeaders(list, state.expandedHeader, onRouteSelected, state::expandHeader)
             }
-            livePredictions(state.predictions, onRouteSelected)
-            scheduledDepartures(state.schedule)
+            livePredictions(state.predictions, state.predictionRefreshFailed, onRouteSelected, predictionsExpanded) {
+                predictionsExpanded = !predictionsExpanded
+            }
+            scheduledDepartures(state.schedule, scheduleExpanded) { scheduleExpanded = !scheduleExpanded }
         }
     }
 }
 
 private fun LazyListScope.livePredictions(
-    predictions: LoadState<List<Departure>>,
+    predictions: LoadState<Predictions>,
+    refreshFailed: Boolean,
     onRouteSelected: (RouteSelection) -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
 ) {
-    item(key = "predictions") { SectionHeader("Live predictions", Icons.Filled.Sensors) }
-    sectionContent(predictions) { departures ->
+    item(key = "predictions") {
+        val updatedAt = (predictions as? LoadState.Ready)?.data?.updatedAt
+        ExpandableSectionHeader(
+            title = "Live predictions",
+            icon = Icons.Filled.Sensors,
+            expanded = expanded,
+            onToggle = onToggle,
+            supportingContent =
+                updatedAt?.let { time ->
+                    {
+                        if (refreshFailed) {
+                            Text("Couldn’t refresh · Last updated $time", color = MaterialTheme.colorScheme.error)
+                        } else {
+                            Text("Updated $time")
+                        }
+                    }
+                },
+        )
+    }
+    if (!expanded) return
+    sectionContent(predictions) { snapshot ->
+        val departures = snapshot.departures
         if (departures.isEmpty()) item { MessageItem("No live predictions available right now.") }
         items(departures.size, key = { "prediction:$it" }) { index ->
             val departure = departures[index]
@@ -93,12 +136,7 @@ private fun LazyListScope.livePredictions(
                 } else {
                     Modifier.clickable(role = Role.Button) {
                         onRouteSelected(
-                            RouteSelection(
-                                id,
-                                departure.route,
-                                departure.subrouteId,
-                                fromPrediction = true,
-                            ),
+                            RouteSelection(id, departure.route, departure.subrouteId),
                         )
                     }
                 }
@@ -107,15 +145,32 @@ private fun LazyListScope.livePredictions(
     }
 }
 
-private fun LazyListScope.scheduledDepartures(schedule: LoadState<Timetable>) {
-    item(key = "schedule") { SectionHeader("Scheduled departures · Next 24 hours", Icons.Filled.Schedule) }
+private fun LazyListScope.scheduledDepartures(
+    schedule: LoadState<Timetable>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    item(key = "schedule") {
+        ExpandableSectionHeader(
+            title = "Scheduled departures",
+            icon = Icons.Filled.Schedule,
+            expanded = expanded,
+            onToggle = onToggle,
+            supportingContent = { Text("Next 24 hours") },
+        )
+    }
+    if (!expanded) return
     sectionContent(schedule) { [departures, incomplete] ->
         if (incomplete) {
             item { MessageItem("Some timetable data is unavailable.") }
         } else if (departures.isEmpty()) {
             item { MessageItem("No scheduled departures in the next 24 hours.") }
         }
-        items(departures.size, key = { "scheduled:$it" }) { DepartureItem(departures[it]) }
+        val tomorrow = departures.indexOfFirst { it.tomorrow }
+        items(departures.size, key = { "scheduled:$it" }) { index ->
+            if (index == tomorrow) SectionHeader("Tomorrow", Icons.Filled.Schedule)
+            DepartureItem(departures[index])
+        }
     }
 }
 
@@ -148,9 +203,17 @@ private fun DepartureItem(
     val [route, destination, time] = departure
     ListItem(
         modifier = modifier,
-        headlineContent = { Text(route) },
+        headlineContent = {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Text(route, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val timeStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
+                    departure.remaining?.let { Text(it, style = timeStyle) }
+                    Text(time, style = timeStyle)
+                }
+            }
+        },
         supportingContent = destination?.let { { Text(it) } },
-        trailingContent = { Text(time, style = MaterialTheme.typography.bodyLarge) },
     )
 }
 

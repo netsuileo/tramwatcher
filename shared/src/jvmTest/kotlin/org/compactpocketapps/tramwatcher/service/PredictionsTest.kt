@@ -22,10 +22,10 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Bus 42", null, "1 min · 10:01"),
-                Departure("Bus", null, "2 min · 10:01"),
-                Departure("Trolleybus 39", null, "2 min · 10:02"),
-                Departure("Route 100", null, "3 min · 10:03"),
+                Departure("Bus 42", null, "10:01", remaining = "1 min"),
+                Departure("Bus", null, "10:01", remaining = "2 min"),
+                Departure("Trolleybus 39", null, "10:02", remaining = "2 min"),
+                Departure("Route 100", null, "10:03", remaining = "3 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )
@@ -42,8 +42,8 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Tram 7", null, "1 min · 00:03"),
-                Departure("Bus 42", null, "10 min · 00:12"),
+                Departure("Tram 7", null, "00:03", remaining = "1 min"),
+                Departure("Bus 42", null, "00:12", remaining = "10 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )
@@ -63,9 +63,9 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Bus 42А", null, "<1 min · 23:59"),
-                Departure("Tram 7", "Центр", "2 min · 00:01"),
-                Departure("Trolleybus 35", null, "2 min · 00:01"),
+                Departure("Bus 42А", null, "23:59", remaining = "<1 min"),
+                Departure("Tram 7", "Центр", "00:01", remaining = "2 min"),
+                Departure("Trolleybus 35", null, "00:01", remaining = "2 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )

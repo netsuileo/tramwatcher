@@ -31,13 +31,13 @@ class RouteSelectionTest {
     }
 
     @Test
-    fun onlyPredictionsSplitAtTheSelectedStopEvenWithoutAVariantId() {
-        val prediction = selection.copy(fromPrediction = true)
+    fun splitsAtTheSelectedStopWithOrWithoutAVariantId() {
+        val prediction = selection.copy(subrouteId = main.id)
         assertEquals(1, prediction.splitIndex(main.stations, stop.id))
         assertEquals(0, prediction.splitIndex(main.stations, start.id))
         assertEquals(2, prediction.splitIndex(main.stations, end.id))
         assertEquals(-1, prediction.splitIndex(main.stations, branch.id))
-        assertEquals(-1, selection.splitIndex(main.stations, stop.id))
+        assertEquals(1, selection.splitIndex(main.stations, stop.id))
     }
 
     @Test

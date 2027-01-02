@@ -8,6 +8,11 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+internal data class Predictions(
+    val departures: List<Departure>,
+    val updatedAt: String,
+)
+
 internal fun predictedDepartures(
     forecasts: List<StationForecastResponse>,
     receivedAt: Instant,
@@ -27,7 +32,8 @@ private fun StationForecastResponse.toDeparture(receivedAt: Instant): Departure?
         destination = destination,
         routeId = routeId,
         subrouteId = subrouteId,
-        time = "${remainingTime(secondsUntilArrival)} · ${arrival.cityTime()}",
+        time = arrival.cityTime(),
+        remaining = remainingTime(secondsUntilArrival),
     )
 }
 

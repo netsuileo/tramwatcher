@@ -38,6 +38,7 @@ internal suspend fun loadTimetable(
     now: Instant,
 ): Timetable {
     val window = now..(now + 24.hours)
+    val today = now.toLocalDateTime(cityTimeZone).date
     val schedules = fetchSchedules(api, store, stationId, routes, now)
 
     // Always apply the rolling window to the complete service days, even on a cache hit.
@@ -45,7 +46,8 @@ internal suspend fun loadTimetable(
         schedules.flatMap { [route, departures] ->
             val label = route.label
             departures.filter { it.time in window }.map { [time, destination] ->
-                time to Departure(label, destination, time.cityTime())
+                val tomorrow = time.toLocalDateTime(cityTimeZone).date > today
+                time to Departure(label, destination, time.cityTime(), tomorrow = tomorrow)
             }
         }
     val orderedDepartures =

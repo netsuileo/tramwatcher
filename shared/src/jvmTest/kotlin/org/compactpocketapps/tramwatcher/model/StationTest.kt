@@ -8,10 +8,10 @@ import kotlin.test.assertTrue
 class StationTest {
     @Test
     fun roundsToNearestCompassPointAndWrapsAtNorth() {
-        assertEquals("#1 N", Station("1", "Central", 22).subtitle)
-        assertEquals("#1 NE", Station("1", "Central", 23).subtitle)
-        assertEquals("#1 NW", Station("1", "Central", 337).subtitle)
-        assertEquals("#1 N", Station("1", "Central", 338).subtitle)
+        assertEquals("North · #1", Station("1", "Central", 22).subtitle)
+        assertEquals("Northeast · #1", Station("1", "Central", 23).subtitle)
+        assertEquals("Northwest · #1", Station("1", "Central", 337).subtitle)
+        assertEquals("North · #1", Station("1", "Central", 338).subtitle)
     }
 
     @Test
