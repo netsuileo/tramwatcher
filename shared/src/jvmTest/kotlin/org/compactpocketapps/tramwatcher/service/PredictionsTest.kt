@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import org.compactpocketapps.tramwatcher.api.StationForecastResponse
 import org.compactpocketapps.tramwatcher.model.Departure
+import org.compactpocketapps.tramwatcher.model.Transport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -22,10 +23,10 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Bus 42", null, "10:01", remaining = "1 min"),
-                Departure("Bus", null, "10:01", remaining = "2 min"),
-                Departure("Trolleybus 39", null, "10:02", remaining = "2 min"),
-                Departure("Route 100", null, "10:03", remaining = "3 min"),
+                Departure(Transport.BUS, "42", null, "10:01", remaining = "1 min"),
+                Departure(Transport.BUS, null, null, "10:01", remaining = "2 min"),
+                Departure(Transport.TROLLEYBUS, "39", null, "10:02", remaining = "2 min"),
+                Departure(null, "100", null, "10:03", remaining = "3 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )
@@ -42,8 +43,8 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Tram 7", null, "00:03", remaining = "1 min"),
-                Departure("Bus 42", null, "00:12", remaining = "10 min"),
+                Departure(Transport.TRAM, "7", null, "00:03", remaining = "1 min"),
+                Departure(Transport.BUS, "42", null, "00:12", remaining = "10 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )
@@ -63,9 +64,9 @@ class PredictionsTest {
 
         assertEquals(
             listOf(
-                Departure("Bus 42А", null, "23:59", remaining = "<1 min"),
-                Departure("Tram 7", "Центр", "00:01", remaining = "2 min"),
-                Departure("Trolleybus 35", null, "00:01", remaining = "2 min"),
+                Departure(Transport.BUS, "42А", null, "23:59", remaining = "<1 min"),
+                Departure(Transport.TRAM, "7", "Центр", "00:01", remaining = "2 min"),
+                Departure(Transport.TROLLEYBUS, "35", null, "00:01", remaining = "2 min"),
             ),
             predictedDepartures(forecasts, receivedAt),
         )

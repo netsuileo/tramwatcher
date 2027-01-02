@@ -32,6 +32,20 @@ import androidx.compose.ui.semantics.Role
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationCatalog
 import org.compactpocketapps.tramwatcher.service.LoadState
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.favorites_buses
+import tramwatcher.shared.generated.resources.favorites_trams
+import tramwatcher.shared.generated.resources.search_clear
+import tramwatcher.shared.generated.resources.search_close
+import tramwatcher.shared.generated.resources.search_no_favorites
+import tramwatcher.shared.generated.resources.search_no_favorites_hint
+import tramwatcher.shared.generated.resources.search_no_results
+import tramwatcher.shared.generated.resources.search_placeholder
+import tramwatcher.shared.generated.resources.search_retry
+import tramwatcher.shared.generated.resources.search_selected_stop
+import tramwatcher.shared.generated.resources.stop_bus
+import tramwatcher.shared.generated.resources.stop_tram
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,11 +61,11 @@ internal fun StationSearchScreen(
             textFieldState = search.input,
             searchBarState = search.bar,
             onSearch = { search.retryCatalog() },
-            placeholder = { Text("Search stops") },
+            placeholder = { Text(stringResource(Res.string.search_placeholder)) },
             leadingIcon = {
                 if (expanded) {
                     IconButton(onClick = search::collapse) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.search_close))
                     }
                 } else {
                     Icon(Icons.Filled.Search, contentDescription = null)
@@ -60,7 +74,7 @@ internal fun StationSearchScreen(
             trailingIcon = {
                 if (search.query.isNotEmpty()) {
                     IconButton(onClick = search::clear) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear))
                     }
                 }
             },
@@ -82,7 +96,7 @@ internal fun StationSearchScreen(
             is LoadState.Error -> {
                 ListItem(
                     headlineContent = { Text(catalog.message, color = MaterialTheme.colorScheme.error) },
-                    trailingContent = { TextButton(onClick = search::retryCatalog) { Text("Retry") } },
+                    trailingContent = { TextButton(onClick = search::retryCatalog) { Text(stringResource(Res.string.search_retry)) } },
                 )
             }
 
@@ -110,16 +124,18 @@ private fun FavoriteStations(
     Column(modifier) {
         if (stations.isEmpty()) {
             ListItem(
-                headlineContent = { Text("No favorites yet") },
-                supportingContent = { Text("Search for a stop and tap its star to add it here.") },
+                headlineContent = { Text(stringResource(Res.string.search_no_favorites)) },
+                supportingContent = { Text(stringResource(Res.string.search_no_favorites_hint)) },
             )
             return@Column
         }
 
         val [trams, buses] = stations.partition { it.isTramStop }
+        val tramsTitle = stringResource(Res.string.favorites_trams)
+        val busesTitle = stringResource(Res.string.favorites_buses)
         LazyColumn(state = listState) {
-            favoriteSection("Trams", Icons.Filled.Tram, trams, onStationSelected)
-            favoriteSection("Buses", Icons.Filled.DirectionsBus, buses, onStationSelected)
+            favoriteSection(tramsTitle, Icons.Filled.Tram, trams, onStationSelected)
+            favoriteSection(busesTitle, Icons.Filled.DirectionsBus, buses, onStationSelected)
         }
     }
 }
@@ -148,7 +164,7 @@ private fun SearchResults(
 
     val matches = remember(catalog, query) { catalog.search(query) }
     if (matches.isEmpty()) {
-        ListItem(headlineContent = { Text("No stops found.") })
+        ListItem(headlineContent = { Text(stringResource(Res.string.search_no_results)) })
         return
     }
     LazyColumn(state = listState) {
@@ -158,9 +174,9 @@ private fun SearchResults(
                 onStationSelected,
                 leadingContent = {
                     if (station.isTramStop) {
-                        Icon(Icons.Filled.Tram, contentDescription = "Tram stop")
+                        Icon(Icons.Filled.Tram, contentDescription = stringResource(Res.string.stop_tram))
                     } else {
-                        Icon(Icons.Filled.DirectionsBus, contentDescription = "Bus stop")
+                        Icon(Icons.Filled.DirectionsBus, contentDescription = stringResource(Res.string.stop_bus))
                     }
                 },
                 trailingContent = { favoriteButton(station) },
@@ -182,7 +198,7 @@ internal fun StationListItem(
         leadingContent = leadingContent,
         overlineContent =
             if (selected) {
-                { Text("Selected stop") }
+                { Text(stringResource(Res.string.search_selected_stop)) }
             } else {
                 null
             },

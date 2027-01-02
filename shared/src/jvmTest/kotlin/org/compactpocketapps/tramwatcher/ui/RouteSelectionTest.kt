@@ -2,6 +2,7 @@ package org.compactpocketapps.tramwatcher.ui
 
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.Subroute
+import org.compactpocketapps.tramwatcher.model.Transport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,7 +16,7 @@ class RouteSelectionTest {
     private val main = Subroute(11, "End", true, listOf(start, stop, end))
     private val reverse = Subroute(12, "Start", true, listOf(end, start))
     private val routes = listOf(short, main, reverse)
-    private val selection = RouteSelection(443, "Bus 65")
+    private val selection = RouteSelection(443, Transport.BUS, "65")
 
     @Test
     fun predictionUsesExactVariantEvenWhenTheDestinationMatchesAnother() {

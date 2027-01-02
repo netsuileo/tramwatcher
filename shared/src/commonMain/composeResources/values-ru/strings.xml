@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">Tramwatcher</string>
+    <string name="app_description">Общественный транспорт Екатеринбурга</string>
+
+    <string name="tab_search">Поиск</string>
+    <string name="tab_settings">Настройки</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_about">О приложении</string>
+    <string name="language_system_default">Системный</string>
+    <string name="language_restart_required">Перезапустите приложение, чтобы применить новый язык.</string>
+
+    <string name="search_placeholder">Поиск остановок</string>
+    <string name="search_close">Закрыть поиск</string>
+    <string name="search_clear">Очистить поиск</string>
+    <string name="search_retry">Повторить</string>
+    <string name="search_no_favorites">Пока нет избранных остановок</string>
+    <string name="search_no_favorites_hint">Найдите остановку и нажмите на звёздочку, чтобы добавить её сюда.</string>
+    <string name="search_no_results">Остановки не найдены.</string>
+    <string name="search_selected_stop">Выбранная остановка</string>
+
+    <string name="favorites_add">Добавить в избранное</string>
+    <string name="favorites_remove">Удалить из избранного</string>
+
+    <string name="stop_tram">Трамвайная остановка</string>
+    <string name="stop_bus">Автобусная остановка</string>
+    <string name="favorites_trams">Трамваи</string>
+    <string name="favorites_buses">Автобусы</string>
+
+    <string name="compass_north">Север</string>
+    <string name="compass_northeast">Северо-восток</string>
+    <string name="compass_east">Восток</string>
+    <string name="compass_southeast">Юго-восток</string>
+    <string name="compass_south">Юг</string>
+    <string name="compass_southwest">Юго-запад</string>
+    <string name="compass_west">Запад</string>
+    <string name="compass_northwest">Северо-запад</string>
+
+    <string name="transport_tram">Трамвай</string>
+    <string name="transport_bus">Автобус</string>
+    <string name="transport_trolleybus">Троллейбус</string>
+    <string name="transport_route_taxi">Маршрутное такси</string>
+    <string name="transport_route">Маршрут</string>
+
+    <string name="back">Назад</string>
+    <string name="refresh">Обновить отправления</string>
+
+    <string name="live_predictions">Прогноз</string>
+    <string name="scheduled_departures">Расписание</string>
+    <string name="next_24_hours">На следующие 24 часа</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="updated_at">Обновлено в %s</string>
+    <string name="refresh_failed_updated_at">Не удалось обновить · Обновлено в %s</string>
+    <string name="no_predictions">Сейчас нет данных прогноза.</string>
+    <string name="schedule_incomplete">Некоторые данные расписания недоступны.</string>
+    <string name="no_scheduled_departures">В ближайшие 24 часа нет отправлений по расписанию.</string>
+
+    <string name="route_no_stops">Для этого маршрута нет остановок.</string>
+    <string name="route_previous_stops">Предыдущие остановки</string>
+    <string name="route_next_stops">Следующие остановки</string>
+
+    <string name="favorites_save_failed">Не удалось сохранить избранное. Изменения могут быть потеряны при закрытии приложения.</string>
+    <string name="ok">ОК</string>
+</resources>

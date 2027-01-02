@@ -20,14 +20,25 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.launch
+import org.compactpocketapps.tramwatcher.AppLanguage
+import org.compactpocketapps.tramwatcher.LanguageStore
 import org.compactpocketapps.tramwatcher.TransitStore
+import org.compactpocketapps.tramwatcher.restartApplication
 import org.compactpocketapps.tramwatcher.service.TransitService
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.favorites_save_failed
+import tramwatcher.shared.generated.resources.ok
+import tramwatcher.shared.generated.resources.tab_search
+import tramwatcher.shared.generated.resources.tab_settings
 
 private enum class Tab {
     Search,
@@ -44,6 +55,10 @@ fun App(
     val service = remember { TransitService(store) }
     DisposableEffect(service) { onDispose { service.close() } }
 
+    val languageStore = remember { LanguageStore(dataDirectory) }
+    var language by remember { mutableStateOf(AppLanguage.SYSTEM) }
+    val scope = rememberCoroutineScope()
+
     val favorites = rememberFavoritesState(store)
     val search = rememberSearchState(service)
     val navigation = rememberNavigationState()
@@ -52,6 +67,7 @@ fun App(
         store.removeExpiredCaches()
         favorites.load()
         search.loadCatalog()
+        language = languageStore.read()
     }
 
     val detail = navigation.current
@@ -72,8 +88,8 @@ fun App(
         if (favorites.saveFailed) {
             AlertDialog(
                 onDismissRequest = favorites::dismissError,
-                text = { Text("Could not save favorites. Changes may be lost when you close the app.") },
-                confirmButton = { TextButton(onClick = favorites::dismissError) { Text("OK") } },
+                text = { Text(stringResource(Res.string.favorites_save_failed)) },
+                confirmButton = { TextButton(onClick = favorites::dismissError) { Text(stringResource(Res.string.ok)) } },
             )
         }
         Scaffold(
@@ -84,14 +100,14 @@ fun App(
                         onClick = { tab = Tab.Search },
                         iconPosition = NavigationItemIconPosition.Start,
                         icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        label = { Text("Search") },
+                        label = { Text(stringResource(Res.string.tab_search)) },
                     )
                     ShortNavigationBarItem(
                         selected = tab == Tab.Settings,
                         onClick = { tab = Tab.Settings },
                         iconPosition = NavigationItemIconPosition.Start,
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text("Settings") },
+                        label = { Text(stringResource(Res.string.tab_settings)) },
                     )
                 }
             },
@@ -99,7 +115,16 @@ fun App(
             Box(Modifier.padding(innerPadding)) {
                 when {
                     tab == Tab.Settings -> {
-                        SettingsScreen()
+                        SettingsScreen(
+                            language = language,
+                            onLanguageSelected = { selected ->
+                                language = selected
+                                scope.launch {
+                                    languageStore.write(selected)
+                                    restartApplication()
+                                }
+                            },
+                        )
                     }
 
                     detail == null -> {

@@ -4,13 +4,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal enum class Transport(
-    val label: String,
     val code: String,
 ) {
-    TRAM("Tram", "Тр"),
-    BUS("Bus", "А"),
-    TROLLEYBUS("Trolleybus", "Т"),
-    ROUTE_TAXI("Route taxi", "М"),
+    TRAM("Тр"),
+    BUS("А"),
+    TROLLEYBUS("Т"),
+    ROUTE_TAXI("М"),
     ;
 
     companion object {

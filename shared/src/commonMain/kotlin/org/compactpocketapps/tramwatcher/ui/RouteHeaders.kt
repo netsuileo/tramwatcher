@@ -37,9 +37,9 @@ internal fun LazyListScope.routeHeaders(
                 ListItem(
                     modifier =
                         Modifier.clickable(enabled = route.id != null, role = Role.Button) {
-                            route.id?.let { onRouteSelected(RouteSelection(it, route.label)) }
+                            route.id?.let { onRouteSelected(RouteSelection(it, route.type, route.number)) }
                         },
-                    headlineContent = { Text(route.label) },
+                    headlineContent = { Text(routeLabel(route.type, route.number)) },
                     supportingContent = route.name?.let { { Text(it) } },
                 )
             }

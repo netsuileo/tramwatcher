@@ -1,7 +1,8 @@
 package org.compactpocketapps.tramwatcher.model
 
 internal data class Departure(
-    val route: String,
+    val type: Transport?,
+    val number: String?,
     val destination: String?,
     val time: String,
     val remaining: String? = null,

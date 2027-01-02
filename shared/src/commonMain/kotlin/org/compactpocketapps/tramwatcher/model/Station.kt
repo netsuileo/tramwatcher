@@ -5,12 +5,21 @@ import kotlinx.serialization.Transient
 import kotlin.math.roundToInt
 
 private const val DEGREES_PER_SECTOR = 45
-private val compassPoints = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-private val compassNames = listOf("North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest")
+
+internal enum class CompassPoint {
+    N,
+    NE,
+    E,
+    SE,
+    S,
+    SW,
+    W,
+    NW,
+}
 
 private fun compassSector(degrees: Int): Int {
     val sector = (degrees.toDouble() / DEGREES_PER_SECTOR).roundToInt()
-    return sector.mod(compassPoints.size)
+    return sector.mod(CompassPoint.entries.size)
 }
 
 @Serializable
@@ -23,11 +32,9 @@ internal data class Station(
     @Transient
     val isTramStop = id.toInt() >= 10_000
 
-    val compassPoint: String?
-        get() = direction?.let { compassPoints[compassSector(it)] }
-
     @Transient
-    val subtitle = direction?.let { "${compassNames[compassSector(it)]} · #$id" } ?: "#$id"
+    val compassPoint: CompassPoint?
+        get() = direction?.let { CompassPoint.entries[compassSector(it)] }
 
     val compassDegrees: Int?
         get() = direction?.let { compassSector(it) * DEGREES_PER_SECTOR }

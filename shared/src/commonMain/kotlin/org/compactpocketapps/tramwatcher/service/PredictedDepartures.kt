@@ -3,7 +3,6 @@ package org.compactpocketapps.tramwatcher.service
 import org.compactpocketapps.tramwatcher.api.StationForecastResponse
 import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Transport
-import org.compactpocketapps.tramwatcher.model.routeLabel
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -28,7 +27,8 @@ private fun StationForecastResponse.toDeparture(receivedAt: Instant): Departure?
     val arrival = receivedAt + secondsUntilArrival.seconds
     val transport = Transport.forRoute(routeNumber, routeTypeId)
     return Departure(
-        route = routeLabel(transport, routeNumber),
+        type = transport,
+        number = routeNumber,
         destination = destination,
         routeId = routeId,
         subrouteId = subrouteId,

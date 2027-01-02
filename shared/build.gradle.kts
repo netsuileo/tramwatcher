@@ -30,6 +30,7 @@ kotlin {
             api(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
+            implementation(compose.components.resources)
             implementation(libs.compose.material.icons.core)
             implementation(libs.compose.material.icons.extended)
             implementation(libs.compose.navigation.event)
@@ -40,6 +41,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.android)
+            implementation(libs.androidx.appcompat)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.java)

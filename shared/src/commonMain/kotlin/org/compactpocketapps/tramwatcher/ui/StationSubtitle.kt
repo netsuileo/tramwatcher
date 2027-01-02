@@ -15,15 +15,46 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
+import org.compactpocketapps.tramwatcher.model.CompassPoint
 import org.compactpocketapps.tramwatcher.model.Station
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.compass_east
+import tramwatcher.shared.generated.resources.compass_north
+import tramwatcher.shared.generated.resources.compass_northeast
+import tramwatcher.shared.generated.resources.compass_northwest
+import tramwatcher.shared.generated.resources.compass_south
+import tramwatcher.shared.generated.resources.compass_southeast
+import tramwatcher.shared.generated.resources.compass_southwest
+import tramwatcher.shared.generated.resources.compass_west
 
 @Composable
 internal fun StationSubtitle(station: Station) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         StationDirectionIcon(station)
-        Text(station.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val point = station.compassPoint
+        val text =
+            if (point != null) {
+                "${compassLabel(point)} · #${station.id}"
+            } else {
+                "#${station.id}"
+            }
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+@Composable
+private fun compassLabel(point: CompassPoint): String =
+    when (point) {
+        CompassPoint.N -> stringResource(Res.string.compass_north)
+        CompassPoint.NE -> stringResource(Res.string.compass_northeast)
+        CompassPoint.E -> stringResource(Res.string.compass_east)
+        CompassPoint.SE -> stringResource(Res.string.compass_southeast)
+        CompassPoint.S -> stringResource(Res.string.compass_south)
+        CompassPoint.SW -> stringResource(Res.string.compass_southwest)
+        CompassPoint.W -> stringResource(Res.string.compass_west)
+        CompassPoint.NW -> stringResource(Res.string.compass_northwest)
+    }
 
 @Composable
 internal fun StationDirectionIcon(station: Station) {

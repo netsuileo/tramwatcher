@@ -216,9 +216,9 @@ class LoadTimetableTest {
                 assertTrue(incomplete)
                 assertEquals(
                     listOf(
-                        Departure("Bus 42", null, "00:05", tomorrow = true),
-                        Departure("Bus 42", null, "00:15", tomorrow = true),
-                        Departure("Bus 42", null, "00:40", tomorrow = true),
+                        Departure(Transport.BUS, "42", null, "00:05", tomorrow = true),
+                        Departure(Transport.BUS, "42", null, "00:15", tomorrow = true),
+                        Departure(Transport.BUS, "42", null, "00:40", tomorrow = true),
                     ),
                     departures,
                 )

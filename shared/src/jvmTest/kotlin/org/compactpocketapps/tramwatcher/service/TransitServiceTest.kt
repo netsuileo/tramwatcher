@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.compactpocketapps.tramwatcher.TransitStore
 import org.compactpocketapps.tramwatcher.api.StationRouteResponse
+import org.compactpocketapps.tramwatcher.model.CompassPoint
 import org.compactpocketapps.tramwatcher.model.Departure
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.StationCatalog
@@ -145,8 +146,8 @@ class TransitServiceTest {
                 assertEquals(listOf("701", "702"), matches.map { it.id })
                 assertEquals(emptyList(), catalog.search("701"))
                 assertEquals(209, matches.first().direction)
-                assertEquals("Southwest · #701", matches.first().subtitle)
-                assertEquals("#702", matches.last().subtitle)
+                assertEquals(CompassPoint.SW, matches.first().compassPoint)
+                assertEquals(null, matches.last().compassPoint)
                 assertIs<LoadState.Ready<StationCatalog>>(service.loadCatalog())
                 assertEquals(1, requests)
                 directory.resolve("catalog.json").writeText("invalid json")
@@ -210,12 +211,12 @@ class TransitServiceTest {
             }
 
             try {
-                assertEquals(listOf(Departure("Bus 42", null, "11:00")), visit(10).departures)
+                assertEquals(listOf(Departure(Transport.BUS, "42", null, "11:00")), visit(10).departures)
                 assertEquals(1, routeRequests.get())
                 assertEquals(4, scheduleRequests.get())
                 assertEquals(1, predictionRequests.get())
 
-                assertEquals(listOf(Departure("Bus 42", null, "14:00", tomorrow = true)), visit(15).departures)
+                assertEquals(listOf(Departure(Transport.BUS, "42", null, "14:00", tomorrow = true)), visit(15).departures)
                 assertEquals(1, routeRequests.get())
                 assertEquals(4, scheduleRequests.get())
                 assertEquals(2, predictionRequests.get())
@@ -246,7 +247,7 @@ class TransitServiceTest {
                 val now = LocalDateTime(2026, 12, 30, 12, 0).toInstant(cityTimeZone)
                 val [departures, incomplete] = loadTimetable(api, store, station.id.toInt(), routes, now)
                 assertFalse(incomplete)
-                assertEquals(listOf(Departure("Bus 42", null, "15:00")), departures)
+                assertEquals(listOf(Departure(Transport.BUS, "42", null, "15:00")), departures)
             } finally {
                 service.close()
                 directory.deleteRecursively()

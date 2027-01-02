@@ -40,7 +40,6 @@ class RouteHeadersTest {
         val groups = routeNumbersByHeader(listOf(route))
         assertEquals(listOf(Transport.BUS), groups.keys.toList())
         assertEquals(listOf("39"), groups[Transport.BUS])
-        assertEquals("Trolleybus 39", route.label)
         assertEquals("Т", route.type?.code)
     }
 

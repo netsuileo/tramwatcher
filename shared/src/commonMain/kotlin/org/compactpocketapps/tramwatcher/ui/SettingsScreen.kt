@@ -18,25 +18,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-
-private val AvailableLanguages = listOf("System default", "English", "Русский")
+import org.compactpocketapps.tramwatcher.AppLanguage
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.app_description
+import tramwatcher.shared.generated.resources.app_name
+import tramwatcher.shared.generated.resources.language_system_default
+import tramwatcher.shared.generated.resources.settings_about
+import tramwatcher.shared.generated.resources.settings_language
+import tramwatcher.shared.generated.resources.settings_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TitleTopBar() {
-    TopAppBar(title = { Text("Settings") })
+    TopAppBar(title = { Text(stringResource(Res.string.settings_title)) })
 }
 
 @Composable
-internal fun SettingsScreen() {
+internal fun SettingsScreen(
+    language: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+) {
     ScreenScaffold(topBar = { TitleTopBar() }) { modifier ->
         Column(modifier) {
-            SectionHeader("Language", Icons.Filled.Language)
-            LanguageSelector()
-            SectionHeader("About", Icons.Filled.Info)
+            SectionHeader(stringResource(Res.string.settings_language), Icons.Filled.Language)
+            LanguageSelector(
+                language = language,
+                onLanguageSelected = onLanguageSelected,
+            )
+            SectionHeader(stringResource(Res.string.settings_about), Icons.Filled.Info)
             ListItem(
-                headlineContent = { Text("Tramwatcher") },
-                supportingContent = { Text("Public transport departures in Yekaterinburg") },
+                headlineContent = { Text(stringResource(Res.string.app_name)) },
+                supportingContent = { Text(stringResource(Res.string.app_description)) },
             )
         }
     }
@@ -44,25 +57,35 @@ internal fun SettingsScreen() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LanguageSelector() {
-    var selected by remember { mutableStateOf(AvailableLanguages.first()) }
+private fun LanguageSelector(
+    language: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         ListItem(
-            headlineContent = { Text(selected) },
+            headlineContent = { Text(languageLabel(language)) },
             trailingContent = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor().clickable { expanded = true },
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AvailableLanguages.forEach { language ->
+            AppLanguage.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(language) },
+                    text = { Text(languageLabel(option)) },
                     onClick = {
-                        selected = language
                         expanded = false
+                        if (option != language) onLanguageSelected(option)
                     },
                 )
             }
         }
     }
 }
+
+@Composable
+private fun languageLabel(language: AppLanguage): String =
+    when (language) {
+        AppLanguage.SYSTEM -> stringResource(Res.string.language_system_default)
+        AppLanguage.EN -> "English"
+        AppLanguage.RU -> "Русский"
+    }

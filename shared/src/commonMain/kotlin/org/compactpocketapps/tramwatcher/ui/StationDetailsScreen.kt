@@ -44,6 +44,19 @@ import org.compactpocketapps.tramwatcher.model.Timetable
 import org.compactpocketapps.tramwatcher.service.LoadState
 import org.compactpocketapps.tramwatcher.service.Predictions
 import org.compactpocketapps.tramwatcher.service.TransitService
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.back
+import tramwatcher.shared.generated.resources.live_predictions
+import tramwatcher.shared.generated.resources.next_24_hours
+import tramwatcher.shared.generated.resources.no_predictions
+import tramwatcher.shared.generated.resources.no_scheduled_departures
+import tramwatcher.shared.generated.resources.refresh
+import tramwatcher.shared.generated.resources.refresh_failed_updated_at
+import tramwatcher.shared.generated.resources.schedule_incomplete
+import tramwatcher.shared.generated.resources.scheduled_departures
+import tramwatcher.shared.generated.resources.tomorrow
+import tramwatcher.shared.generated.resources.updated_at
 
 private val BusGreen = Color(0xFF21663C)
 
@@ -107,7 +120,7 @@ private fun LazyListScope.livePredictions(
     item(key = "predictions") {
         val updatedAt = (predictions as? LoadState.Ready)?.data?.updatedAt
         ExpandableSectionHeader(
-            title = "Live predictions",
+            title = stringResource(Res.string.live_predictions),
             icon = Icons.Filled.Sensors,
             expanded = expanded,
             onToggle = onToggle,
@@ -115,9 +128,12 @@ private fun LazyListScope.livePredictions(
                 updatedAt?.let { time ->
                     {
                         if (refreshFailed) {
-                            Text("Couldn’t refresh · Last updated $time", color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(Res.string.refresh_failed_updated_at).format(time),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         } else {
-                            Text("Updated $time")
+                            Text(stringResource(Res.string.updated_at).format(time))
                         }
                     }
                 },
@@ -126,7 +142,7 @@ private fun LazyListScope.livePredictions(
     if (!expanded) return
     sectionContent(predictions) { snapshot ->
         val departures = snapshot.departures
-        if (departures.isEmpty()) item { MessageItem("No live predictions available right now.") }
+        if (departures.isEmpty()) item { MessageItem(stringResource(Res.string.no_predictions)) }
         items(departures.size, key = { "prediction:$it" }) { index ->
             val departure = departures[index]
             val id = departure.routeId
@@ -136,7 +152,7 @@ private fun LazyListScope.livePredictions(
                 } else {
                     Modifier.clickable(role = Role.Button) {
                         onRouteSelected(
-                            RouteSelection(id, departure.route, departure.subrouteId),
+                            RouteSelection(id, departure.type, departure.number, departure.subrouteId),
                         )
                     }
                 }
@@ -152,23 +168,23 @@ private fun LazyListScope.scheduledDepartures(
 ) {
     item(key = "schedule") {
         ExpandableSectionHeader(
-            title = "Scheduled departures",
+            title = stringResource(Res.string.scheduled_departures),
             icon = Icons.Filled.Schedule,
             expanded = expanded,
             onToggle = onToggle,
-            supportingContent = { Text("Next 24 hours") },
+            supportingContent = { Text(stringResource(Res.string.next_24_hours)) },
         )
     }
     if (!expanded) return
     sectionContent(schedule) { [departures, incomplete] ->
         if (incomplete) {
-            item { MessageItem("Some timetable data is unavailable.") }
+            item { MessageItem(stringResource(Res.string.schedule_incomplete)) }
         } else if (departures.isEmpty()) {
-            item { MessageItem("No scheduled departures in the next 24 hours.") }
+            item { MessageItem(stringResource(Res.string.no_scheduled_departures)) }
         }
         val tomorrow = departures.indexOfFirst { it.tomorrow }
         items(departures.size, key = { "scheduled:$it" }) { index ->
-            if (index == tomorrow) SectionHeader("Tomorrow", Icons.Filled.Schedule)
+            if (index == tomorrow) SectionHeader(stringResource(Res.string.tomorrow), Icons.Filled.Schedule)
             DepartureItem(departures[index])
         }
     }
@@ -200,12 +216,17 @@ private fun DepartureItem(
     departure: Departure,
     modifier: Modifier = Modifier,
 ) {
-    val [route, destination, time] = departure
+    val destination = departure.destination
+    val time = departure.time
     ListItem(
         modifier = modifier,
         headlineContent = {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(route, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    routeLabel(departure.type, departure.number),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     val timeStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
                     departure.remaining?.let { Text(it, style = timeStyle) }
@@ -238,12 +259,12 @@ private fun StationDetailsHeader(
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
             }
         },
         actions = {
             IconButton(onClick = onRefresh, enabled = refreshEnabled) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Refresh departures")
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(Res.string.refresh))
             }
             FavoriteButton(station, favorites)
         },

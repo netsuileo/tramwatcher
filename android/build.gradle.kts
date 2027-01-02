@@ -23,6 +23,11 @@ android {
         versionName = providers.gradleProperty("appVersion").get()
     }
 
+    // Generates the per-app language config from the app's resources (Android 13+).
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     val releaseSigning =
         if (!releaseStorePassword.isNullOrBlank()) {
             signingConfigs.create("release") {
@@ -64,4 +69,5 @@ kotlin {
 dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
 }

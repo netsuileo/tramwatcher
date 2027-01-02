@@ -28,6 +28,9 @@ fun main() {
         "http://secure.globalsign.com/cacert/gsgccr46dvtlsca2025.crt",
     )
 
+    // Apply the saved language before any UI is composed so resources resolve to it.
+    applyLanguage(readLanguageSync(appDirectory("XDG_DATA_HOME", ".local/share")))
+
     application {
         Window(
             state = rememberWindowState(width = AppContentMaxWidth),

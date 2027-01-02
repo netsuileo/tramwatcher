@@ -28,13 +28,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.serialization.Serializable
 import org.compactpocketapps.tramwatcher.model.Station
 import org.compactpocketapps.tramwatcher.model.Subroute
+import org.compactpocketapps.tramwatcher.model.Transport
 import org.compactpocketapps.tramwatcher.service.LoadState
 import org.compactpocketapps.tramwatcher.service.TransitService
+import org.jetbrains.compose.resources.stringResource
+import tramwatcher.shared.generated.resources.Res
+import tramwatcher.shared.generated.resources.back
+import tramwatcher.shared.generated.resources.route_next_stops
+import tramwatcher.shared.generated.resources.route_no_stops
+import tramwatcher.shared.generated.resources.route_previous_stops
 
 @Serializable
 internal data class RouteSelection(
     val routeId: Int,
-    val label: String,
+    val type: Transport?,
+    val number: String?,
     val subrouteId: Int? = null,
 ) {
     fun splitIndex(
@@ -76,12 +84,12 @@ internal fun RouteScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${selection.label} · ${station.name}",
+                                "${routeLabel(selection.type, selection.number)} · ${station.name}",
                                 modifier = Modifier.weight(1f, fill = false),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            station.compassPoint?.let { Text(" $it") }
+                            station.compassPoint?.let { Text(" ${it.name}") }
                             StationDirectionIcon(station)
                         }
 
@@ -97,7 +105,7 @@ internal fun RouteScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
             )
@@ -115,16 +123,18 @@ internal fun RouteScreen(
 
                 is LoadState.Ready -> {
                     if (stops.isEmpty()) {
-                        ListItem(headlineContent = { Text("No stops available for this route.") })
+                        ListItem(headlineContent = { Text(stringResource(Res.string.route_no_stops)) })
                         return@Column
                     }
+                    val previousTitle = stringResource(Res.string.route_previous_stops)
+                    val nextTitle = stringResource(Res.string.route_next_stops)
                     LazyColumn(state = listState) {
                         val index = selection.splitIndex(stops, station.id)
                         if (index < 0) {
                             items(stops) { StationListItem(it, onStationSelected) }
                         } else {
                             stopSection(
-                                "Previous stops",
+                                previousTitle,
                                 stops.take(index),
                                 state.previousExpanded,
                                 onStationSelected,
@@ -132,7 +142,7 @@ internal fun RouteScreen(
                             )
                             item { StationListItem(stops[index], onStationSelected, selected = true) }
                             stopSection(
-                                "Next stops",
+                                nextTitle,
                                 stops.drop(index + 1),
                                 state.nextExpanded,
                                 onStationSelected,
