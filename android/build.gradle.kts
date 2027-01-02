@@ -19,7 +19,7 @@ android {
         manifestPlaceholders["appLabel"] = "Tramwatcher"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
+        versionCode = 7
         versionName = providers.gradleProperty("appVersion").get()
     }
 
